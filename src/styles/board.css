@@ -1,6 +1,6 @@
 .board-viewport {
   width: 100%;
-  min-height: calc(100svh - var(--toolbar-height));
+  container-type: size;
   padding-block-end: var(--board-bottom-gap);
   overflow: auto;
 }
@@ -8,7 +8,7 @@
 .board {
   position: relative;
   container-type: inline-size;
-  width: clamp(640px, min(100%, 100svh - var(--toolbar-height) - var(--board-bottom-gap)), 1920px);
+  width: clamp(640px, min(100cqw, 100cqh), 1920px);
   aspect-ratio: 1;
   margin-inline: auto;
   isolation: isolate;
@@ -87,8 +87,7 @@
   color: inherit;
   font: inherit;
   transform: rotate(var(--angle));
-  cursor: pointer;
-  touch-action: manipulation;
+  cursor: default;
 }
 
 .tile-slot:has(.tile:focus-visible) { z-index: 1; }
@@ -101,9 +100,19 @@
 .city-fill {
   position: absolute;
   inset: calc(-1.5 * var(--u)) calc(-1.5 * var(--u)) auto;
-  height: calc(57 * var(--u));
-  border-bottom: var(--line) solid #fff;
-  transition: height 300ms ease-out;
+  height: calc(248 * var(--u));
+  clip-path: inset(0 0 calc(191 * var(--u)) 0);
+  transition: clip-path 340ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.city-fill::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--line);
+  background: #fff;
+  transform: translateY(calc(-191 * var(--u)));
+  transition: transform 340ms cubic-bezier(.22, 1, .36, 1);
 }
 
 .stripe-berry-peach { background: linear-gradient(90deg, #ff0080, #fb8f5f 77%); }
@@ -115,7 +124,8 @@
 .stripe-violet-mint { background: linear-gradient(90deg, #9579d1, #3dcea2 77%); }
 .stripe-peach-violet { background: linear-gradient(90deg, #fb8f5f, #9579d1 80%); }
 
-.city:is(.pink, .orange) .city-fill { height: calc(248 * var(--u)); }
+.city:not(.free) .city-fill { clip-path: inset(0); }
+.city:not(.free) .city-fill::after { transform: translateY(0); }
 
 .city-name,
 .price {
@@ -130,10 +140,10 @@
   top: calc(100 * var(--u));
   font-size: calc(25 * var(--u));
   line-height: 1;
-  transition: top 300ms ease-out;
+  transition: translate 340ms cubic-bezier(.22, 1, .36, 1);
 }
 
-.city:is(.pink, .orange) .city-name { top: calc(48 * var(--u)); }
+.city:not(.free) .city-name { translate: 0 calc(-52 * var(--u)); }
 
 .price {
   top: calc(220 * var(--u));
@@ -156,34 +166,73 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: #fff;
-  transform: translateX(-50%) scale(.8);
+  transform: translate(-50%, calc(-22 * var(--u))) scale(1.24);
   opacity: 0;
-  transition: opacity 300ms ease-out, transform 300ms ease-out;
+  transition: opacity 150ms ease-out, transform 360ms cubic-bezier(.2, 1.65, .35, 1);
 }
 
 .team-mark img {
   grid-area: 1 / 1;
   width: calc(65 * var(--u));
-  opacity: 0;
-  transition: opacity 300ms ease-out, transform 300ms ease-out;
 }
 
-.city:is(.pink, .orange) .team-mark { transform: translateX(-50%); opacity: 1; }
-.city.pink .pink-mark { opacity: 1; transform: rotate(-45deg); }
-.city.orange .orange-mark { opacity: 1; transform: rotate(135deg); }
+.owner-swirl { transform: rotate(-45deg); }
 
-.chance { background: linear-gradient(216deg, #fb8f5f, #9579d1 87.98%); }
+.city.owned .team-mark { transform: translateX(-50%); opacity: 1; }
+.team-mark:has(.owner-image) { background: transparent; }
+
+.team-mark .owner-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  transform: none;
+}
+.owner-number {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: calc(4 * var(--u));
+  border-radius: 50%;
+  color: #fff;
+  background: #64133a;
+  font: 700 calc(18 * var(--u))/1 system-ui, sans-serif;
+}
+
+.chance { perspective: calc(500 * var(--u)); }
+
+.chance-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 460ms cubic-bezier(.6, 0, .28, 1);
+}
+
+.chance.is-revealed .chance-card { transform: rotateY(180deg); }
 
 .chance-face {
   position: absolute;
   inset: 0;
   display: grid;
   justify-items: center;
-  opacity: 0;
-  transition: opacity 800ms ease-out;
+  backface-visibility: hidden;
 }
 
-.chance-face.shown { opacity: 1; }
+.chance-face.secret { background: linear-gradient(216deg, #fb8f5f, #9579d1 87.98%); }
+
+.chance-face:not(.secret) {
+  transform: rotateY(180deg);
+  visibility: hidden;
+  /* Hold the previous face until the card passes edge-on when closing. */
+  transition: visibility 0s 280ms;
+}
+
+.chance-face:not(.secret).shown {
+  z-index: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
 .chance-face.pleasures { background: linear-gradient(324deg, #ff0080, #9579d1 85.58%); }
 .chance-face.games { background: linear-gradient(144deg, #fd6928, #fb8f5f 72.12%); }
 .chance-face.tasks { background: linear-gradient(144deg, #ff0080, #fd6928); }
@@ -250,15 +299,15 @@
 .diet-icon { left: 51%; top: 46%; width: calc(119 * var(--u)); }
 .diet .corner-label { left: 27%; top: 70%; }
 
-.relax {
+.casino {
   top: 0;
   left: 0;
   --angle: 135deg;
   background: linear-gradient(-46deg, #ff008099 40.39%, #fd692899);
 }
 
-.relax-icon { left: 50%; top: 50%; width: calc(130 * var(--u)); }
-.relax .corner-label { left: 28%; top: 29%; }
+.casino-icon { left: 50%; top: 50%; width: calc(130 * var(--u)); }
+.casino .corner-label { left: 28%; top: 29%; }
 
 .workout {
   top: 0;
@@ -271,5 +320,7 @@
 .workout .corner-label { left: 69%; top: 32%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .board * { transition: none; }
+  .board *,
+  .board .chance-face,
+  .board *::after { transition: none; }
 }

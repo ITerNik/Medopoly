@@ -1,0 +1,69 @@
+import type { ChanceFace } from './board-data'
+
+export type RewardCategory = 'tasks' | 'games'
+export type CardCategory = Exclude<ChanceFace, 'secret'>
+
+export interface Team {
+  name: string
+  image: string | null
+}
+
+export interface Card {
+  text: string
+  amount: number
+}
+
+export type Decks = Record<RewardCategory, Card[]>
+export interface CardSet { id: string; name: string; decks: Decks; auctionStep?: number; startBonus?: number }
+export interface GameConfig { cardSet: CardSet; teams: Team[] }
+
+export const maxTeams = 32
+export const maxReward = 1_000_000
+export const maxStartBonus = maxReward * 2
+export const startCell = 38
+export const casinoCell = 92
+export const casinoSymbols = ['cherry', 'candy', 'gem', 'star'] as const
+export type CasinoSymbol = (typeof casinoSymbols)[number]
+export const corners = [
+  { id: startCell, label: 'Вперед!' },
+  { id: 86, label: 'Диета' },
+  { id: casinoCell, label: 'Лудка' },
+  { id: 82, label: 'Пора худеть!' },
+] as const
+
+const events = [
+  { text: 'Твоя лавка выиграла приз за самый нарядный прилавок на ярмарке.', rewardPercent: 150 },
+  { text: 'Соседняя пекарня выкупила остатки твоей глазури для праздничного торта.', rewardPercent: 80 },
+  { text: 'Фургон с десертами сломался по дороге на праздник. Оплати ремонт.', rewardPercent: -100 },
+  { text: 'Ветер сорвал гирлянды с твоей лавки. Оплати новые украшения.', rewardPercent: -50 },
+  { text: 'Гости заказали дополнительную партию пряников. Получи выручку.', rewardPercent: 120 },
+  { text: 'На упаковке перепутали адрес. Оплати повторную доставку.', rewardPercent: -60 },
+]
+
+function averageCardReward(decks: Decks): number {
+  const cards = [...decks.tasks, ...decks.games]
+  return cards.reduce((sum, card) => sum + card.amount, 0) / Math.max(1, cards.length)
+}
+
+export function startBonusFor(set: CardSet): number {
+  return set.startBonus ?? Math.max(20, Math.round(2 * averageCardReward(set.decks)))
+}
+
+export function deckFor(decks: Decks, category: CardCategory): readonly Card[] {
+  if (category !== 'pleasures') return decks[category]
+
+  const averageReward = averageCardReward(decks)
+  return events.map(({ text, rewardPercent }) => {
+    const magnitude = Math.round(averageReward * Math.abs(rewardPercent) / 100)
+    return { text, amount: magnitude === 0 ? 0 : magnitude * Math.sign(rewardPercent) }
+  })
+}
+
+export function newTeam(index: number): Team {
+  return { name: `Команда ${index + 1}`, image: null }
+}
+
+export const emptyDecks: Decks = {
+  tasks: [{ text: '', amount: 100 }],
+  games: [{ text: '', amount: 100 }],
+}

@@ -35,7 +35,11 @@
   box-shadow: 0 4px 16px #4d18554d;
 }
 
-.game-menu button:hover,
+.game-menu button:hover:not(:disabled),
 .menu-trigger:hover {
   background: #64133a;
 }
+
+.game-menu button:disabled { opacity: .5; cursor: default; }
+
+.game-menu:popover-open { display: grid; gap: 4px; }

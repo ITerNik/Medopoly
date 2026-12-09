@@ -71,12 +71,3 @@ export const chanceLabels: Record<ChanceFace, string> = {
   games: 'Игры',
   tasks: 'КТД',
 }
-
-export const owners = [
-  { className: 'free', label: 'Свободный город' },
-  { className: 'pink', label: 'Розовая команда' },
-  { className: 'orange', label: 'Оранжевая команда' },
-] as const
-
-export type OwnerIndex = 0 | 1 | 2
-export type Owner = (typeof owners)[OwnerIndex]
