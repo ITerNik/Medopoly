@@ -15,7 +15,7 @@ export function Corners({ tokens }: { tokens: (cell: number) => ReactNode }) {
       {corners.map(({ id, label }, index) => {
         const { style, icon: Icon, iconClass } = artwork[index]
         return (
-          <div key={id} className={`corner ${style}`} data-node-id={`444:${id}`}>
+          <div key={id} className={`corner ${style}`} data-node-id={`444:${id}`} data-cell-id={id}>
             <Icon className={iconClass} strokeWidth={id === 38 ? 2.4 : 2} aria-hidden="true" />
             <span className="corner-label">{label}</span>
             {tokens(id)}

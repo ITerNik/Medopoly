@@ -26,7 +26,7 @@
 
 .game-menu {
   position: fixed;
-  inset: calc(var(--toolbar-height) - 2px) 12px auto auto;
+  inset: var(--menu-top) 12px auto auto;
   margin: 0;
   padding: 4px;
   border: 1px solid #fff;
@@ -36,10 +36,11 @@
 }
 
 .game-menu button:hover:not(:disabled),
-.menu-trigger:hover {
+.menu-trigger:hover:not(:disabled) {
   background: #64133a;
 }
 
+.menu-trigger:disabled,
 .game-menu button:disabled { opacity: .5; cursor: default; }
 
 .game-menu:popover-open { display: grid; gap: 4px; }

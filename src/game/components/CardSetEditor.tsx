@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { chanceLabels } from '../board-data'
-import { emptyDecks, maxReward, maxStartBonus } from '../party-data'
+import { emptyDecks, maxReward, maxStartBonus, maxTaskTextLength } from '../party-data'
 import type { CardSet, RewardCategory } from '../party-data'
 
 const categories: RewardCategory[] = ['tasks', 'games']
@@ -68,7 +68,7 @@ export function CardSetEditor({ initial, onSave, onBack }: {
               {decks[category].map((card, index) => (
                 <div className="card-field" key={index}>
                   <label>Карточка {index + 1}
-                    <textarea required value={card.text} rows={2} maxLength={1200} onChange={event => {
+                    <textarea required value={card.text} rows={2} maxLength={maxTaskTextLength} onChange={event => {
                       const text = event.target.value
                       edit(category, cards => cards.map((item, position) => position === index ? { ...item, text } : item))
                     }} />

@@ -1,14 +1,22 @@
 .board-viewport {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   container-type: size;
-  padding-block-end: var(--board-bottom-gap);
   overflow: auto;
+}
+
+.board-viewport::before,
+.board-viewport::after {
+  content: '';
+  flex: 1 0 var(--board-gap);
 }
 
 .board {
   position: relative;
   container-type: inline-size;
-  width: clamp(640px, min(100cqw, 100cqh), 1920px);
+  flex: none;
+  width: clamp(640px, min(100cqw, calc(100cqh - 2 * var(--board-gap))), 1920px);
   aspect-ratio: 1;
   margin-inline: auto;
   isolation: isolate;
@@ -21,6 +29,16 @@
   --corner: calc(248 * var(--u));
   --cell: calc(177.75 * var(--u));
   --line: calc(3 * var(--u));
+}
+
+.moving-token {
+  --token-size: max(15px, calc(62 * var(--u)));
+  --token-font: max(11px, calc(36 * var(--u)));
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #45162f99);
 }
 
 .board-backdrop {

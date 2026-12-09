@@ -1,10 +1,11 @@
-import { route, randomCategory } from './board-state'
+import { movePath, route, randomCategory } from './board-state'
 import { auctionStepFor, buyoutPrice, cityPrice, priceScale } from './economy'
-import { casinoCell, casinoSymbols, deckFor, startBonusFor, startCell } from './party-data'
+import { casinoCell, casinoSymbols, deckFor, dietCell, dietFeeFor, goToDietCell, maxDietAttempts, startBonusFor, startCell } from './party-data'
 import type { CardCategory, CasinoSymbol, GameConfig } from './party-data'
 
-export interface TeamProgress { balance: number; cell: number }
+export interface TeamProgress { balance: number; cell: number; dietAttempts: number | null }
 export interface CityOwnership { team: number; price: number }
+export type DicePair = readonly [number, number]
 export interface Auction { bidders: number[]; leader: number | null; amount: number; reserve: number; step: number }
 export type CasinoReels = [CasinoSymbol, CasinoSymbol, CasinoSymbol]
 export interface CasinoResult { stake: number; reels: CasinoReels }
@@ -16,6 +17,8 @@ export type Landing =
   | { kind: 'auction'; cell: number; auction: Auction }
   | { kind: 'card'; cell: number; category: CardCategory; index: number }
   | { kind: 'casino'; result: CasinoResult | null }
+  | { kind: 'diet-arrival' }
+  | { kind: 'diet-failed' }
   | { kind: 'done' }
 
 export interface TurnCheckpoint {
@@ -26,30 +29,47 @@ export interface TurnCheckpoint {
 
 export interface Party extends TurnCheckpoint {
   config: GameConfig
+  resultsShown: boolean
   landing: Landing | null
+  extraTurn: boolean
   undo: TurnCheckpoint | null
 }
 
 export function newParty(config: GameConfig): Party {
   return {
     config,
-    progress: config.teams.map(() => ({ balance: 0, cell: startCell })),
-    owners: {}, current: 0, landing: null, undo: null,
+    progress: config.teams.map(() => ({ balance: 0, cell: startCell, dietAttempts: null })),
+    owners: {}, current: 0, resultsShown: false, landing: null, extraTurn: false, undo: null,
   }
 }
 
-export function move(party: Party, steps: number): Party {
-  if (party.landing || !Number.isInteger(steps) || steps < 2 || steps > 12) return party
-  const from = route.findIndex(cell => cell.id === party.progress[party.current].cell)
-  const target = route[(from + steps) % route.length]
-  const bonus = from + steps >= route.length ? startBonusFor(party.config.cardSet) : 0
+export function move(party: Party, dice: DicePair, payForDiet = false): Party {
+  const [first, second] = dice
+  if (party.landing || ![first, second].every(face => Number.isInteger(face) && face >= 1 && face <= 6)) return party
+  const team = party.progress[party.current]
+  const { dietAttempts } = team
+  const double = first === second
+  const undo = { progress: party.progress, owners: party.owners, current: party.current }
+  if (dietAttempts !== null && !payForDiet && !double && dietAttempts + 1 < maxDietAttempts) {
+    const progress = [...party.progress]
+    progress[party.current] = { ...team, dietAttempts: dietAttempts + 1 }
+    return { ...party, progress, landing: { kind: 'diet-failed' }, extraTurn: false, undo }
+  }
+  const fee = dietAttempts !== null && (payForDiet || !double) ? dietFeeFor(party.config.cardSet) : 0
+
+  const path = movePath(team.cell, first + second)
+  const target = path[path.length - 1]
+  const sentToDiet = target.id === goToDietCell
+  const bonus = path.slice(1).some(cell => cell.id === startCell) ? startBonusFor(party.config.cardSet) : 0
   const progress = party.progress.map((team, index) =>
     index === party.current
-      ? { cell: target.id, balance: team.balance + bonus }
+      ? { cell: sentToDiet ? dietCell : target.id, balance: team.balance - fee + bonus, dietAttempts: sentToDiet ? 0 : null }
       : team,
   )
   let landing: Landing
-  if (target.id === casinoCell) {
+  if (sentToDiet) {
+    landing = { kind: 'diet-arrival' }
+  } else if (target.id === casinoCell) {
     landing = { kind: 'casino', result: null }
   } else if ('kind' in target && target.kind === 'chance') {
     const category = randomCategory()
@@ -62,12 +82,11 @@ export function move(party: Party, steps: number): Party {
   } else {
     landing = { kind: 'done' }
   }
-  const undo = { progress: party.progress, owners: party.owners, current: party.current }
-  return { ...party, progress, landing, undo }
+  return { ...party, progress, landing, extraTurn: !sentToDiet && double, undo }
 }
 
 export function undoTurn(party: Party): Party {
-  return party.undo ? { ...party, ...party.undo, landing: null, undo: null } : party
+  return party.undo ? { ...party, ...party.undo, landing: null, extraTurn: false, undo: null } : party
 }
 
 export function casinoStakeLimit(balance: number): number {
@@ -216,7 +235,13 @@ export function completeCard(party: Party, outcome: CardOutcome): Party {
 }
 
 export function endTurn(party: Party): Party {
-  return party.landing?.kind === 'done'
-    ? { ...party, current: (party.current + 1) % party.progress.length, landing: null }
+  const kind = party.landing?.kind
+  return kind === 'done' || kind === 'diet-arrival' || kind === 'diet-failed'
+    ? {
+        ...party,
+        current: party.extraTurn ? party.current : (party.current + 1) % party.progress.length,
+        landing: null,
+        extraTurn: false,
+      }
     : party
 }

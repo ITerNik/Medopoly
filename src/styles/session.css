@@ -137,34 +137,51 @@
   text-shadow: 0 1px 2px #250b19, 0 0 3px #250b19;
 }
 
+.team-sidebar {
+  grid-area: teams;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 0 16px 14px;
+}
+
+.team-sidebar h2 { margin: 0; font: 700 1rem/1.2 system-ui, sans-serif; }
+
 .team-balances {
   display: flex;
-  gap: 6px;
-  margin: 0 auto 0 0;
-  padding: 2px;
-  overflow-x: auto;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 3px 4px 0;
+  overflow: auto;
   list-style: none;
   scrollbar-width: thin;
 }
 
 .team-chip {
-  --token-size: 26px;
+  --token-size: 56px;
   display: flex;
-  min-height: 42px;
+  min-height: 84px;
   align-items: center;
-  gap: 7px;
-  padding: 4px 8px;
-  border: 1px solid #6b3651;
-  border-radius: 9px;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #62334a;
+  border-radius: 12px;
   color: #fff;
-  background: #261321;
-  font: 400 .86rem/1 system-ui, sans-serif;
+  background: #24121e;
+  font: 400 .875rem/1.2 system-ui, sans-serif;
 }
 
-.chip-name { overflow: hidden; max-width: 120px; white-space: nowrap; text-overflow: ellipsis; }
-.team-chip strong { color: #ffc0dc; white-space: nowrap; }
-.team-chip[aria-current='true'] { background: #7e1849; border-color: #ffc0dc; }
-.game-toolbar { gap: 8px; }
+.chip-details { display: grid; min-width: 0; gap: 5px; }
+.chip-name { overflow-wrap: anywhere; }
+.chip-balance { display: flex; align-items: center; gap: 5px; color: #ffc0dc; font-variant-numeric: tabular-nums; }
+.chip-balance strong { font-size: 1.05rem; }
+.chip-balance img { flex: 0 0 auto; width: 15px; height: 15px; }
+.chip-turn { color: #ffc0dc; font-size: .73rem; font-weight: 650; }
+.team-chip[aria-current='true'] { background: #48152d; border-color: #ef9dbf; }
 
 .storage-warning {
   margin: 0;
@@ -175,11 +192,36 @@
 }
 
 .game-screen {
+  --menu-top: calc(var(--board-gap) + 48px);
   display: grid;
   height: 100svh;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: 'actions board menu' 'teams board menu';
+  grid-template-columns: minmax(188px, 224px) minmax(0, 1fr) max-content;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
+.game-screen .game-toolbar {
+  grid-area: menu;
+  align-self: start;
+  height: auto;
+  padding-block-start: var(--board-gap);
+}
+.game-actions { grid-area: actions; min-width: 0; padding: var(--board-gap) 3px 0 14px; }
+.game-screen .board-viewport { grid-area: board; min-width: 0; }
+
+@media (max-width: 959px) {
+  .game-screen {
+    --menu-top: calc(var(--toolbar-height) - 2px);
+    grid-template-areas: 'actions menu' 'teams teams' 'board board';
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .game-screen .game-toolbar { height: var(--toolbar-height); padding-block-start: 0; }
+  .game-actions { align-self: center; padding: 6px 0 6px 12px; }
+  .team-sidebar { gap: 7px; padding: 0 12px 8px; }
+  .team-balances { flex-direction: row; }
+  .team-chip { --token-size: 42px; min-width: 142px; min-height: 68px; max-width: 205px; padding: 8px; }
+}
 .board-tokens {
   --token-size: max(15px, calc(62 * var(--u)));
   --token-font: max(11px, calc(36 * var(--u)));
@@ -214,8 +256,6 @@
 
 .turn-dock {
   display: flex;
-  justify-content: center;
-  padding: 2px 12px 8px;
 }
 
 .turn-panel {
@@ -242,6 +282,57 @@
 .score-table tbody th { font-weight: 500; }
 .score-table td { font-variant-numeric: tabular-nums; }
 .score-team { --token-size: 24px; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.score-dialog { width: min(100% - 32px, 620px); }
+.score-results { margin-block-start: 16px; }
+.score-property-summary { display: none; }
+
+@media (max-width: 520px) {
+  .score-table .score-property-count { display: none; }
+  .score-property-summary { display: block; margin-block-start: 4px; color: #efb8cf; }
+}
+
+.winner-screen {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(16px, 5vw, 56px);
+  color: #fff1f6;
+  background: linear-gradient(#2c0d23a3, #210c1bd9), url('../game/assets/celebration.webp') center / cover;
+  font: 400 1rem/1.4 system-ui, sans-serif;
+}
+
+.winner-card {
+  --token-size: clamp(68px, 14vw, 112px);
+  display: grid;
+  width: min(100%, 560px);
+  justify-items: center;
+  gap: 14px;
+  padding: clamp(22px, 6vw, 52px);
+  border: 1px solid #e477a9;
+  border-radius: 24px;
+  background: #291221;
+  box-shadow: 0 16px 70px #210c1bb3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.winner-trophy { color: #ffd68f; }
+.winner-card h1 { margin: 0; outline: none; font: 700 clamp(38px, 9vw, 76px)/1 Soyuz, sans-serif; }
+.winner-card h2 { margin: 0; font-size: clamp(23px, 5vw, 36px); }
+.winner-teams {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.winner-teams li { display: grid; max-width: 100%; justify-items: center; gap: 8px; }
+.winner-score { margin: 0; color: #ffc0dc; }
+.winner-score dd { margin: 0; font-size: clamp(24px, 6vw, 36px); font-weight: 750; font-variant-numeric: tabular-nums; }
+.winner-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 6px; }
 
 .turn-heading, .turn-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .turn-heading { align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -250,8 +341,58 @@
 .turn-controls p { align-self: center; margin: 0; }
 .turn-controls label { flex: 1 1 150px; }
 .turn-card p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diet-controls { display: grid; justify-items: start; gap: 12px; }
+.diet-controls > p { margin: 0; }
+.task-share { margin-block-end: 14px; padding-block-end: 12px; border-bottom: 1px solid #66304a; }
+.task-share-button { display: inline-flex; align-items: center; gap: 7px; }
+.task-qr:not([hidden]) { display: grid; justify-items: center; margin-block-start: 12px; }
+.task-qr img { display: block; width: min(100%, 360px); height: auto; border-radius: 6px; image-rendering: pixelated; }
+.task-link-field { display: grid; gap: 4px; margin-block-start: 10px; }
+.task-link-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #8e5973;
+  border-radius: 8px;
+  color: inherit;
+  background: #321727;
+  font: inherit;
+}
+.task-share .task-share-status { margin: 8px 0 0; color: #efb8cf; }
+.task-page { width: min(100% - 32px, 600px); }
+.task-page h1 { margin: 0 0 12px; }
+.task-text { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .partial-controls { margin-top: 12px; }
 .turn-controls .auction-step { flex-basis: 100%; color: #efb8cf; }
+
+.step-form { display: grid; justify-items: start; gap: 12px; }
+.dice-hint { margin: 0; color: #efb8cf; }
+.move-dice { display: flex; gap: 12px; perspective: 320px; }
+.move-die {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border: 1px solid #a2547b;
+  border-radius: 15px;
+  color: #ffc0dc;
+  background: #3b192d;
+  cursor: pointer;
+}
+.move-die:nth-child(2) { color: #ffd2ad; }
+.move-die:hover { background: #532039; }
+.move-die:focus-visible { outline: 2px solid #ff9fc6; outline-offset: 3px; }
+.dice-total { display: flex; align-items: center; gap: 6px; margin: 0; }
+.dice-total span { margin-inline-start: 4px; padding: 3px 8px; border-radius: 20px; color: #ffd6e8; background: #612241; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .move-die svg { animation: die-turn 210ms ease-out; }
+}
+
+@keyframes die-turn {
+  from { transform: perspective(130px) rotateY(-100deg) rotateZ(-9deg); }
+  to { transform: perspective(130px) rotateY(0); }
+}
 
 .casino-result { display: grid; justify-items: start; gap: 12px; }
 .slot-reels { display: flex; gap: 8px; margin-block-end: 10px; }

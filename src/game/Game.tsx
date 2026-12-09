@@ -1,17 +1,22 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { movePath } from './board-state'
 import { auctionStepFor, totalCityPrice } from './economy'
 import { startBonusFor } from './party-data'
 import type { CardSet, Team } from './party-data'
 import { readGame, saveGame } from './party-state'
 import type { SavedGame } from './party-state'
+import { teamScores } from './scoring'
 import { auctionAction, buyCity, buyOutCity, completeCard, declineBuyout, endTurn, finishCasino, move,
   newParty, playCasino, startAuction, undoTurn } from './turn'
-import type { Party } from './turn'
+import type { DicePair, Party } from './turn'
 import { Board } from './components/Board'
 import { CardSetEditor } from './components/CardSetEditor'
 import { GameMenu } from './components/GameMenu'
 import { GameSetup } from './components/GameSetup'
+import type { TokenMotion } from './components/MovingToken'
+import { TeamSidebar } from './components/TeamSidebar'
 import { TurnPanel } from './components/TurnPanel'
+import { WinnerScreen } from './components/WinnerScreen'
 import '../styles/session.css'
 
 type Screen = { kind: 'home' } | { kind: 'edit'; set?: CardSet }
@@ -22,6 +27,8 @@ export function Game() {
   const [screen, setScreen] = useState<Screen>({ kind: game.party ? 'play' : 'home' })
   const [storageFailed, setStorageFailed] = useState(false)
   const [turnRevision, setTurnRevision] = useState(0)
+  const [motion, setMotion] = useState<TokenMotion | null>(null)
+  const finishMotion = useCallback(() => setMotion(null), [])
   const home = () => setScreen({ kind: 'home' })
 
   function updateGame(next: SavedGame) {
@@ -49,6 +56,22 @@ export function Game() {
     }
   }
 
+  function moveTeam(dice: DicePair, payForDiet?: boolean) {
+    const party = game.party
+    if (!party || motion) return
+    const next = move(party, dice, payForDiet)
+    if (next === party) return
+
+    const teamIndex = party.current
+    const from = party.progress[teamIndex].cell
+    const to = next.progress[teamIndex].cell
+    if (from !== to && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cells = movePath(from, dice[0] + dice[1]).map(cell => cell.id)
+      setMotion({ teamIndex, cells, transferTo: next.landing?.kind === 'diet-arrival' ? to : undefined })
+    }
+    updateGame({ ...game, party: next })
+  }
+
   const warning = storageFailed
     ? <p className="storage-warning" role="status">Браузер не смог сохранить изменения. Они доступны до перезагрузки.</p>
     : null
@@ -61,19 +84,34 @@ export function Game() {
 
   const { party } = game
   if (screen.kind === 'play' && party) {
+    if (party.resultsShown) {
+      const scores = teamScores(party)
+      const winners = scores.filter(score => score.points === scores[0].points)
+      return <WinnerScreen winners={winners} onHome={home}
+        onResume={() => updateParty(current => ({ ...current, resultsShown: false }))} />
+    }
+
     return (
       <div className="game-screen">
-        <GameMenu party={party} onHome={home} onUndo={() => {
-          updateParty(undoTurn)
-          setTurnRevision(revision => revision + 1)
-        }} onRestart={() => setScreen({
-          kind: 'setup',
-          set: game.sets.find(set => set.id === party.config.cardSet.id) ?? party.config.cardSet,
-        })} />
-        <div>
+        <TeamSidebar party={party} />
+        <GameMenu
+          party={party}
+          moving={motion !== null}
+          onHome={home}
+          onShowResults={() => updateParty(current => ({ ...current, resultsShown: true }))}
+          onUndo={() => {
+            updateParty(undoTurn)
+            setTurnRevision(revision => revision + 1)
+          }}
+          onRestart={() => setScreen({
+            kind: 'setup',
+            set: game.sets.find(set => set.id === party.config.cardSet.id) ?? party.config.cardSet,
+          })}
+        />
+        <div className="game-actions">
           {warning}
-          <TurnPanel key={turnRevision} party={party}
-            onMove={steps => updateParty(current => move(current, steps))}
+          <TurnPanel key={turnRevision} party={party} moving={motion !== null}
+            onMove={moveTeam}
             onBuy={() => updateParty(buyCity)}
             onBuyout={() => updateParty(buyOutCity)}
             onDeclineBuyout={() => updateParty(declineBuyout)}
@@ -84,7 +122,7 @@ export function Game() {
             onCasinoFinish={() => updateParty(finishCasino)}
             onEndTurn={() => updateParty(endTurn)} />
         </div>
-        <Board party={party} />
+        <Board party={party} motion={motion} onMotionEnd={finishMotion} />
       </div>
     )
   }
@@ -95,7 +133,7 @@ export function Game() {
       <section className="setup-form card-library">
         {warning}
         {party && <button type="button" className="session-button primary" onClick={() => setScreen({ kind: 'play' })}>
-          Продолжить партию
+          {party.resultsShown ? 'Открыть итоги' : 'Продолжить партию'}
         </button>}
         <header className="library-header">
           <h2>Наборы карточек</h2>

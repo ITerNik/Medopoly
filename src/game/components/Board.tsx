@@ -3,17 +3,20 @@ import { tiles } from '../board-data'
 import { buyoutPrice, cityPrice, priceScale } from '../economy'
 import type { Party } from '../turn'
 import { Corners } from './Corners'
+import { MovingToken } from './MovingToken'
+import type { TokenMotion } from './MovingToken'
 import { TeamToken } from './TeamToken'
 import { Chance, City } from './Tiles'
 import '../../styles/board.css'
 
-export function Board({ party }: { party: Party }) {
+export function Board({ party, motion, onMotionEnd }: { party: Party; motion: TokenMotion | null; onMotionEnd: () => void }) {
   const { teams, cardSet } = party.config
   const { progress, landing } = party
   const scale = priceScale(cardSet)
 
   function tokens(cell: number) {
-    const here = teams.flatMap((team, index) => progress[index].cell === cell ? [{ team, index }] : [])
+    const here = teams.flatMap((team, index) =>
+      index !== motion?.teamIndex && progress[index].cell === cell ? [{ team, index }] : [])
     if (!here.length) return null
 
     return (
@@ -33,16 +36,17 @@ export function Board({ party }: { party: Party }) {
           const owner = party.owners[tile.id]
           const style: CSSProperties & { '--slot': number } = { '--slot': tile.slot }
           return (
-            <div key={tile.id} className={`tile-slot ${tile.edge}`} style={style}>
+            <div key={tile.id} className={`tile-slot ${tile.edge}`} style={style} data-cell-id={tile.id}>
               {tile.kind === 'city'
                 ? <City tile={tile} price={owner ? buyoutPrice(owner.price) : cityPrice(tile, scale)}
                     owner={owner ? teams[owner.team] : undefined} ownerIndex={owner?.team} />
-                : <Chance tile={tile} activeFace={landing?.kind === 'card' && landing.cell === tile.id ? landing.category : 'secret'} />}
+                : <Chance tile={tile} activeFace={!motion && landing?.kind === 'card' && landing.cell === tile.id ? landing.category : 'secret'} />}
               {tokens(tile.id)}
             </div>
           )
         })}
         <Corners tokens={tokens} />
+        {motion && <MovingToken motion={motion} team={teams[motion.teamIndex]} onFinish={onMotionEnd} />}
       </div>
     </main>
   )

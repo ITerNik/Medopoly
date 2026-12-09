@@ -19,16 +19,20 @@ export interface GameConfig { cardSet: CardSet; teams: Team[] }
 
 export const maxTeams = 32
 export const maxReward = 1_000_000
+export const maxTaskTextLength = 1_200
 export const maxStartBonus = maxReward * 2
 export const startCell = 38
+export const dietCell = 86
+export const goToDietCell = 82
+export const maxDietAttempts = 3
 export const casinoCell = 92
 export const casinoSymbols = ['cherry', 'candy', 'gem', 'star'] as const
 export type CasinoSymbol = (typeof casinoSymbols)[number]
 export const corners = [
   { id: startCell, label: 'Вперед!' },
-  { id: 86, label: 'Диета' },
+  { id: dietCell, label: 'Диета' },
   { id: casinoCell, label: 'Лудка' },
-  { id: 82, label: 'Пора худеть!' },
+  { id: goToDietCell, label: 'Пора худеть!' },
 ] as const
 
 const events = [
@@ -47,6 +51,10 @@ function averageCardReward(decks: Decks): number {
 
 export function startBonusFor(set: CardSet): number {
   return set.startBonus ?? Math.max(20, Math.round(2 * averageCardReward(set.decks)))
+}
+
+export function dietFeeFor(set: CardSet): number {
+  return Math.max(1, Math.round(averageCardReward(set.decks) / 2))
 }
 
 export function deckFor(decks: Decks, category: CardCategory): readonly Card[] {

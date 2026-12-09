@@ -17,7 +17,7 @@
   background: #000;
   --pink: #e682a5;
   --toolbar-height: 56px;
-  --board-bottom-gap: max(24px, env(safe-area-inset-bottom));
+  --board-gap: max(24px, env(safe-area-inset-top), env(safe-area-inset-bottom));
 }
 
 * { box-sizing: border-box; }

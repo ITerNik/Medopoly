@@ -4,6 +4,7 @@ import { cityPrice, priceScale } from './economy'
 import type { Party } from './turn'
 
 export const monopolyMultiplier = 1.5
+export const balanceMultiplier = 0.5
 
 const groups = new Map<CityTile['stripe'], CityTile[]>()
 for (const tile of tiles) {
@@ -14,7 +15,10 @@ for (const tile of tiles) {
 }
 
 export function teamScores(party: Party) {
-  const scores = party.config.teams.map((team, index) => ({ team, index, cities: 0, monopolies: 0, points: 0 }))
+  const scores = party.config.teams.map((team, index) => {
+    const { balance } = party.progress[index]
+    return { team, index, balance, cities: 0, monopolies: 0, points: balance * balanceMultiplier }
+  })
   const scale = priceScale(party.config.cardSet)
 
   for (const cities of groups.values()) {

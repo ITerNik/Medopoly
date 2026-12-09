@@ -3,15 +3,18 @@ import { X } from 'lucide-react'
 import { cellLabel } from '../board-state'
 import { chanceLabels, tiles } from '../board-data'
 import { cityPrice, priceScale } from '../economy'
-import { deckFor } from '../party-data'
+import { deckFor, dietFeeFor, maxDietAttempts } from '../party-data'
 import type { Card, CardCategory } from '../party-data'
 import { auctionMinimum, buyoutOffer } from '../turn'
-import type { Auction, CardOutcome, Party } from '../turn'
+import type { Auction, CardOutcome, DicePair, Party } from '../turn'
 import { CasinoControls } from './CasinoControls'
+import { MoveDice } from './MoveDice'
+import { TaskShare } from './TaskShare'
 
 interface TurnPanelProps {
   party: Party
-  onMove: (steps: number) => void
+  moving: boolean
+  onMove: (dice: DicePair, payForDiet?: boolean) => void
   onBuy: () => void
   onBuyout: () => void
   onDeclineBuyout: () => void
@@ -61,7 +64,7 @@ function CardControls({ card, category, onComplete }: {
 
   return (
     <div className="turn-card">
-      <p>{card.text}</p>
+      {category === 'pleasures' ? <p>{card.text}</p> : <TaskShare category={category} text={card.text} />}
       <p><strong>{new Intl.NumberFormat('ru', { signDisplay: 'exceptZero' }).format(card.amount)} кислинок</strong></p>
       {category === 'pleasures' ? (
         <button data-dialog-focus type="button" className="session-button primary" onClick={() => onComplete({ kind: 'event' })}>
@@ -70,7 +73,7 @@ function CardControls({ card, category, onComplete }: {
       ) : (
         <>
           <div className="turn-controls">
-            <button data-dialog-focus type="button" className="session-button primary" onClick={() => onComplete({ kind: 'full' })}>Выполнено</button>
+            <button type="button" className="session-button primary" onClick={() => onComplete({ kind: 'full' })}>Выполнено</button>
             <button type="button" className="session-button secondary" aria-expanded={partial}
               onClick={() => setPartial(value => !value)}>Частично</button>
             <button type="button" className="session-button secondary" onClick={() => onComplete({ kind: 'failed' })}>Не выполнено</button>
@@ -93,16 +96,18 @@ function CardControls({ card, category, onComplete }: {
   )
 }
 
-export function TurnPanel({ party, onMove, onBuy, onBuyout, onDeclineBuyout, onDecline, onBid,
+export function TurnPanel({ party, moving, onMove, onBuy, onBuyout, onDeclineBuyout, onDecline, onBid,
   onCompleteCard, onCasinoSpin, onCasinoFinish, onEndTurn }: TurnPanelProps) {
-  const [steps, setSteps] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const { current, landing } = party
-  const phase = landing?.kind ?? 'move'
+  const position = party.progress[current]
+  const { dietAttempts } = position
+  const phase = landing?.kind ?? (dietAttempts === null ? 'move' : 'diet')
   const bidder = landing?.kind === 'auction' ? landing.auction.bidders[0] : null
   const casinoPlayed = landing?.kind === 'casino' && landing.result !== null
-  const position = party.progress[current]
+  const dietFee = phase === 'diet' ? dietFeeFor(party.config.cardSet) : null
+  const teamName = party.config.teams[current].name
   const city = landing?.kind === 'purchase' ? tiles.find(tile => tile.id === landing.cell && tile.kind === 'city') : null
   const price = city?.kind === 'city' ? cityPrice(city, priceScale(party.config.cardSet)) : null
   const offer = buyoutOffer(party)
@@ -111,7 +116,8 @@ export function TurnPanel({ party, onMove, onBuy, onBuyout, onDeclineBuyout, onD
     : landing?.kind === 'auction' ? 'Аукцион'
     : landing?.kind === 'purchase' || landing?.kind === 'buyout' ? cellLabel(landing.cell)
     : landing?.kind === 'casino' ? 'Казино «Лудка»'
-    : `Ход команды «${party.config.teams[current].name}»`
+    : phase === 'diet' || phase === 'diet-arrival' || phase === 'diet-failed' ? `«${teamName}» на диете`
+    : `Ход команды «${teamName}»`
 
   function showDialog() {
     const element = dialog.current
@@ -121,14 +127,21 @@ export function TurnPanel({ party, onMove, onBuy, onBuyout, onDeclineBuyout, onD
   }
 
   useEffect(() => {
-    if (phase === 'done') dialog.current?.close()
-    else showDialog()
-  }, [phase, bidder, casinoPlayed, current])
+    if (moving) {
+      dialog.current?.close()
+    } else if (phase === 'done') {
+      dialog.current?.close()
+      opener.current?.focus({ preventScroll: true })
+    } else {
+      showDialog()
+    }
+  }, [phase, bidder, casinoPlayed, current, moving])
 
   return (
     <section className="turn-dock" aria-label="Текущий ход">
-      <button ref={opener} type="button" className="session-button primary" onClick={phase === 'done' ? onEndTurn : showDialog}>
-        {phase === 'done' ? 'Завершить ход' : phase === 'move' ? 'Сделать ход' : 'Открыть действие'}
+      <button ref={opener} type="button" className="session-button primary" disabled={moving} onClick={phase === 'done' ? onEndTurn : showDialog}>
+        {moving ? 'Фишка движется…' : phase === 'done' ? (party.extraTurn ? 'Повторить ход' : 'Завершить ход')
+          : phase === 'move' ? 'Сделать ход' : phase === 'diet' ? 'Выйти с диеты' : 'Открыть действие'}
       </button>
       <dialog ref={dialog} className="turn-panel" aria-labelledby="turn-title" onClose={() => {
         if (!dialog.current?.open) opener.current?.focus()
@@ -140,18 +153,24 @@ export function TurnPanel({ party, onMove, onBuy, onBuyout, onDeclineBuyout, onD
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        {phase === 'move' && (
-          <form className="turn-controls" onSubmit={event => {
-            event.preventDefault()
-            onMove(Number(steps))
-            setSteps('')
-          }}>
-            <label>Число шагов (2–12)
-              <input data-dialog-focus type="number" min={2} max={12} step="1" inputMode="numeric"
-                required value={steps} onChange={event => setSteps(event.target.value)} />
-            </label>
-            <button type="submit" className="session-button primary">Передвинуть фишку</button>
-          </form>
+        {phase === 'move' && <MoveDice onMove={onMove} />}
+        {(phase === 'diet-arrival' || phase === 'diet-failed') && (
+          <div className="turn-card">
+            <p>{phase === 'diet-arrival'
+              ? '«Пора худеть!» отправляет фишку на «Диету». В следующий ход можно оплатить выход или попробовать выбросить дубль.'
+              : 'Дубль не выпал. Фишка остаётся на «Диете» до следующего хода команды.'}</p>
+            <button data-dialog-focus type="button" className="session-button primary" onClick={onEndTurn}>Завершить ход</button>
+          </div>
+        )}
+        {dietFee !== null && dietAttempts !== null && (
+          <div className="diet-controls">
+            <p>Попытка {dietAttempts + 1} из {maxDietAttempts}. Дубль даёт бесплатный выход. Цена выхода — {dietFee.toLocaleString('ru')} кислинок.</p>
+            {dietAttempts + 1 === maxDietAttempts && (
+              <p>Если дубль не выпадет, плата спишется автоматически и фишка пойдёт на выпавшую сумму.</p>
+            )}
+            {position.balance < dietFee && <p>После оплаты баланс уйдёт в минус.</p>}
+            <MoveDice onMove={onMove} submitLabel="Подтвердить бросок" onPaidMove={dice => onMove(dice, true)} />
+          </div>
         )}
         {landing?.kind === 'purchase' && price !== null && (
           <div className="turn-controls">

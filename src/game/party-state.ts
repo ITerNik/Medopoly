@@ -1,7 +1,7 @@
 import { chanceCategories, tiles } from './board-data'
 import { gameLocation, route } from './board-state'
 import { cityPrice, priceScale } from './economy'
-import { casinoCell, casinoSymbols, deckFor, maxTeams, maxReward, maxStartBonus, newTeam, startCell } from './party-data'
+import { casinoCell, casinoSymbols, deckFor, dietCell, maxDietAttempts, maxTeams, maxReward, maxStartBonus, newTeam, startCell } from './party-data'
 import type { Card, CardSet, Decks, Team } from './party-data'
 import { auctionMinimum, newParty, startAuction } from './turn'
 import type { CasinoReels, Landing, Party, TurnCheckpoint } from './turn'
@@ -77,6 +77,9 @@ function isCasinoReels(value: unknown): value is CasinoReels {
 function parseLanding(value: unknown, party: Party): Landing | null {
   if (!isRecord(value)) return null
   if (value.kind === 'done') return { kind: 'done' }
+  const { dietAttempts } = party.progress[party.current]
+  if (value.kind === 'diet-arrival' && dietAttempts === 0) return { kind: 'diet-arrival' }
+  if (value.kind === 'diet-failed' && dietAttempts !== null && dietAttempts > 0) return { kind: 'diet-failed' }
   if (value.kind === 'casino' && party.progress[party.current].cell === casinoCell) {
     if (value.result === null) return { kind: 'casino', result: null }
     if (isRecord(value.result)) {
@@ -137,9 +140,15 @@ function parseCheckpoint(value: Record<string, unknown>, teamCount: number, scal
     owners: {},
     progress: Array.from({ length: teamCount }, (_, index) => {
       const entry: unknown = progress[index]
+      let dietAttempts: number | null = null
+      if (isRecord(entry) && entry.cell === dietCell) {
+        if (isIndex(entry.dietAttempts, maxDietAttempts)) dietAttempts = entry.dietAttempts
+        else if (entry.onDiet === true) dietAttempts = 0
+      }
       return {
         balance: isRecord(entry) && typeof entry.balance === 'number' && Number.isSafeInteger(entry.balance) ? entry.balance : 0,
         cell: isRecord(entry) && typeof entry.cell === 'number' && cellIds.has(entry.cell) ? entry.cell : startCell,
+        dietAttempts,
       }
     }),
   }
@@ -164,7 +173,9 @@ function parseParty(value: unknown, cardSet: CardSet, teams: Team[], legacy = fa
   if (!isRecord(value)) return null
   const scale = priceScale(cardSet)
   const party = { ...newParty({ cardSet, teams }), ...parseCheckpoint(value, teams.length, scale, legacy) }
+  party.resultsShown = value.resultsShown === true
   party.landing = parseLanding(value.landing, party)
+  party.extraTurn = party.landing !== null && party.progress[party.current].dietAttempts === null && value.extraTurn === true
   const undo = value.undo
   if (isRecord(undo) && isIndex(undo.current, teams.length) && isRecord(undo.owners)
     && Array.isArray(undo.progress) && undo.progress.length === teams.length) {
