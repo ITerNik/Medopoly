@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Candy, Cherry, Gem, Star } from 'lucide-react'
+import { playGameSound } from '../game-sound'
 import { casinoSymbols } from '../party-data'
 import { casinoDelta, casinoStakeLimit, casinoWinChance } from '../turn'
 import type { CasinoReels, CasinoResult } from '../turn'
 import { ArcadeBurst } from './ArcadeBurst'
+import { CelebrationControls, useCelebration } from './CelebrationControls'
+import { WinnerConfetti } from './WinnerConfetti'
 
 const icons = { cherry: Cherry, candy: Candy, gem: Gem, star: Star }
 const restingReels: CasinoReels = ['cherry', 'candy', 'gem']
@@ -29,7 +32,9 @@ function SlotReels({ reels, spinning = false, onStopped }: {
             style={spinning ? { '--reel-time': `${reelTimings[index]}ms` } as CSSProperties : undefined}>
             <div className={`slot-track${spinning ? ' slot-track-spinning' : ''}`}
               onAnimationEnd={event => {
-                if (spinning && index === reels.length - 1 && event.animationName === 'slot-spin') onStopped?.()
+                if (!spinning || event.animationName !== 'slot-spin') return
+                playGameSound('reel')
+                if (index === reels.length - 1) onStopped?.()
               }}>
               {track.map((item, frame) => {
                 const Icon = icons[item]
@@ -46,21 +51,30 @@ function SlotReels({ reels, spinning = false, onStopped }: {
 interface CasinoControlsProps {
   balance: number
   result: CasinoResult | null
+  visible: boolean
   onSpin: (stake: number) => void
   onFinish: () => void
 }
 
-export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoControlsProps) {
+export function CasinoControls({ balance, result, visible, onSpin, onFinish }: CasinoControlsProps) {
   const [stake, setStake] = useState('')
   const [spinning, setSpinning] = useState(false)
   const continueButton = useRef<HTMLButtonElement>(null)
+  const spinStarted = useRef(false)
   const limit = casinoStakeLimit(balance)
+  const delta = result ? casinoDelta(result) : 0
+  const celebrating = visible && !spinning && delta > 0
+  const celebration = useCelebration(celebrating)
 
   useEffect(() => {
     if (!result) return
     if (!spinning) {
       const button = continueButton.current
-      if (button?.closest('dialog')?.open) button.focus()
+      if (button?.closest('dialog')?.open) {
+        if (spinStarted.current) playGameSound(casinoDelta(result) > 0 ? 'win' : 'miss')
+        button.focus()
+      }
+      spinStarted.current = false
       return
     }
 
@@ -80,10 +94,14 @@ export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoCont
   }, [result, spinning])
 
   if (result) {
-    const delta = casinoDelta(result)
     return (
       <div className="casino-stage casino-result" data-outcome={spinning ? 'spinning' : delta > 0 ? 'win' : 'loss'}>
-        {!spinning && delta > 0 && <span className="casino-burst"><ArcadeBurst /></span>}
+        {celebrating && celebration.confetti && (
+          <>
+            <WinnerConfetti />
+            <span className="casino-burst"><ArcadeBurst /></span>
+          </>
+        )}
         <SlotReels reels={result.reels} spinning={spinning} onStopped={() => setSpinning(false)} />
         <p className="slot-result" role="status">
           {spinning ? 'Крутятся барабаны…' : (
@@ -96,6 +114,7 @@ export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoCont
         </p>
         <button ref={continueButton} data-dialog-focus type="button" className="session-button primary"
           disabled={spinning} onClick={onFinish}>Продолжить</button>
+        {celebrating && <CelebrationControls {...celebration} />}
       </div>
     )
   }
@@ -118,6 +137,7 @@ export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoCont
         event.preventDefault()
         const amount = Number(stake)
         if (!Number.isSafeInteger(amount) || amount < 1 || amount > limit) return
+        spinStarted.current = true
         setSpinning(!window.matchMedia(reducedMotion).matches)
         onSpin(amount)
       }}>

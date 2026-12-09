@@ -14,7 +14,10 @@ export function TeamSidebar({ party }: { party: Party }) {
 
   return (
     <aside className="team-sidebar" aria-labelledby="team-sidebar-title">
-      <h2 id="team-sidebar-title">Команды</h2>
+      <header className="team-sidebar-heading">
+        <h2 id="team-sidebar-title">Команды</h2>
+        <span className="turn-number" role="status">Ход {balanceFormat.format(party.turnNumber)}</span>
+      </header>
       <ul className="team-balances">
         {party.config.teams.map((team, index) => {
           const current = index === party.current

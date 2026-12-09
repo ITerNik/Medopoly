@@ -1,7 +1,7 @@
 import { movePath, route, randomCategory } from './board-state'
 import { auctionStepFor, buyoutPrice, cityPrice, priceScale } from './economy'
 import { casinoCell, casinoSymbols, deckFor, dietCell, dietFeeFor, goToDietCell, maxDietAttempts, startBonusFor, startCell } from './party-data'
-import type { CardCategory, CasinoSymbol, GameConfig } from './party-data'
+import type { CardCategory, CasinoSymbol, EventCard, GameConfig, RewardCategory } from './party-data'
 
 export interface TeamProgress { balance: number; cell: number; dietAttempts: number | null }
 export interface CityOwnership { team: number; price: number }
@@ -15,7 +15,7 @@ export type Landing =
   | { kind: 'purchase'; cell: number }
   | { kind: 'buyout'; cell: number }
   | { kind: 'auction'; cell: number; auction: Auction }
-  | { kind: 'card'; cell: number; category: CardCategory; index: number }
+  | { kind: 'card'; cell: number; category: CardCategory; index: number; alternateIndex?: number }
   | { kind: 'casino'; result: CasinoResult | null }
   | { kind: 'diet-arrival' }
   | { kind: 'diet-failed' }
@@ -25,6 +25,8 @@ export interface TurnCheckpoint {
   progress: TeamProgress[]
   owners: Partial<Record<number, CityOwnership>>
   current: number
+  turnNumber: number
+  playedCards: Record<RewardCategory, number[]>
 }
 
 export interface Party extends TurnCheckpoint {
@@ -39,8 +41,22 @@ export function newParty(config: GameConfig): Party {
   return {
     config,
     progress: config.teams.map(() => ({ balance: 0, cell: startCell, dietAttempts: null })),
-    owners: {}, current: 0, resultsShown: false, landing: null, extraTurn: false, undo: null,
+    owners: {}, current: 0, turnNumber: 1, playedCards: { tasks: [], games: [] },
+    resultsShown: false, landing: null, extraTurn: false, undo: null,
   }
+}
+
+function drawCardIndex(party: Party, category: CardCategory): number {
+  const deck = deckFor(party.config.cardSet.decks, category)
+  const played = new Set(category === 'pleasures' ? [] : party.playedCards[category])
+  const available = deck.map((_, index) => index).filter(index => !played.has(index))
+  return available[Math.floor(Math.random() * available.length)]
+}
+
+function cityLanding(party: Party, cell: number): Landing {
+  const owner = party.owners[cell]
+  if (!owner) return { kind: 'purchase', cell }
+  return owner.team === party.current ? { kind: 'done' } : { kind: 'buyout', cell }
 }
 
 export function move(party: Party, dice: DicePair, payForDiet = false): Party {
@@ -49,7 +65,10 @@ export function move(party: Party, dice: DicePair, payForDiet = false): Party {
   const team = party.progress[party.current]
   const { dietAttempts } = team
   const double = first === second
-  const undo = { progress: party.progress, owners: party.owners, current: party.current }
+  const undo = {
+    progress: party.progress, owners: party.owners, current: party.current,
+    turnNumber: party.turnNumber, playedCards: party.playedCards,
+  }
   if (dietAttempts !== null && !payForDiet && !double && dietAttempts + 1 < maxDietAttempts) {
     const progress = [...party.progress]
     progress[party.current] = { ...team, dietAttempts: dietAttempts + 1 }
@@ -73,16 +92,13 @@ export function move(party: Party, dice: DicePair, payForDiet = false): Party {
     landing = { kind: 'casino', result: null }
   } else if ('kind' in target && target.kind === 'chance') {
     const category = randomCategory()
-    landing = { kind: 'card', cell: target.id, category, index: Math.floor(Math.random() * deckFor(party.config.cardSet.decks, category).length) }
+    landing = { kind: 'card', cell: target.id, category, index: drawCardIndex(party, category) }
   } else if ('kind' in target) {
-    const owner = party.owners[target.id]
-    landing = owner === undefined
-      ? { kind: 'purchase', cell: target.id }
-      : owner.team === party.current ? { kind: 'done' } : { kind: 'buyout', cell: target.id }
+    landing = cityLanding(party, target.id)
   } else {
     landing = { kind: 'done' }
   }
-  return { ...party, progress, landing, extraTurn: !sentToDiet && double, undo }
+  return { ...party, progress, landing, extraTurn: !sentToDiet && dietAttempts === null && double, undo }
 }
 
 export function undoTurn(party: Party): Party {
@@ -217,20 +233,73 @@ export type CardOutcome =
   | { kind: 'full' | 'failed' | 'event' }
   | { kind: 'partial'; amount: number }
 
+export function switchRewardCard(party: Party): Party {
+  const { landing } = party
+  if (landing?.kind !== 'card' || landing.category === 'pleasures') return party
+  const category = landing.category === 'tasks' ? 'games' : 'tasks'
+  return {
+    ...party,
+    landing: {
+      ...landing,
+      category,
+      index: landing.alternateIndex ?? drawCardIndex(party, category),
+      alternateIndex: landing.index,
+    },
+  }
+}
+
+export function eventEffect(party: Party, card: EventCard): { amount: number; landing: Landing; cell?: number } {
+  const { cardSet } = party.config
+  if (card.travel === 'diet') return { amount: 0, cell: dietCell, landing: { kind: 'diet-arrival' } }
+  if (card.travel === 'start') {
+    return { amount: startBonusFor(cardSet), cell: startCell, landing: { kind: 'done' } }
+  }
+  if (card.travel === 'rival-city' || card.travel === 'free-city') {
+    const position = party.progress[party.current].cell
+    const ahead = movePath(position, route.length - 1).slice(1)
+    const index = ahead.findIndex(cell => {
+      if (!('kind' in cell) || cell.kind !== 'city') return false
+      const owner = party.owners[cell.id]
+      return card.travel === 'free-city' ? owner === undefined : owner !== undefined && owner.team !== party.current
+    })
+    if (index >= 0) {
+      const { id } = ahead[index]
+      const passedStart = ahead.slice(0, index).some(cell => cell.id === startCell)
+      return { cell: id, amount: passedStart ? startBonusFor(cardSet) : 0, landing: cityLanding(party, id) }
+    }
+  }
+  return { amount: card.amount, landing: { kind: 'done' } }
+}
+
 export function completeCard(party: Party, outcome: CardOutcome): Party {
   if (party.landing?.kind !== 'card') return party
   const { category, index } = party.landing
-  const card = deckFor(party.config.cardSet.decks, category)[index]
+  const deck = deckFor(party.config.cardSet.decks, category)
+  const card = deck[index]
   if ((category === 'pleasures') !== (outcome.kind === 'event')) return party
 
-  const amount = outcome.kind === 'failed' ? 0 : outcome.kind === 'partial' ? outcome.amount : card.amount
+  const effect = outcome.kind === 'event' ? eventEffect(party, card) : null
+  const amount = effect?.amount ?? (outcome.kind === 'failed' ? 0 : outcome.kind === 'partial' ? outcome.amount : card.amount)
   if (outcome.kind === 'partial' && (!Number.isSafeInteger(amount) || amount < 0 || amount > card.amount)) return party
+  let playedCards = party.playedCards
+  if (category !== 'pleasures') {
+    const played = [...playedCards[category], index]
+    playedCards = { ...playedCards, [category]: played.length >= deck.length ? [] : played }
+  }
+
+  const sentToDiet = effect?.landing.kind === 'diet-arrival'
   return {
     ...party,
+    playedCards,
     progress: party.progress.map((team, position) =>
-      position === party.current ? { ...team, balance: team.balance + amount } : team,
+      position === party.current ? {
+        cell: effect?.cell ?? team.cell,
+        balance: team.balance + amount,
+        dietAttempts: sentToDiet ? 0 : team.dietAttempts,
+      } : team,
     ),
-    landing: { kind: 'done' },
+    extraTurn: !sentToDiet && party.extraTurn,
+    landing: effect?.landing ?? { kind: 'done' },
   }
 }
 
@@ -240,6 +309,7 @@ export function endTurn(party: Party): Party {
     ? {
         ...party,
         current: party.extraTurn ? party.current : (party.current + 1) % party.progress.length,
+        turnNumber: Math.min(party.turnNumber + 1, Number.MAX_SAFE_INTEGER),
         landing: null,
         extraTurn: false,
       }

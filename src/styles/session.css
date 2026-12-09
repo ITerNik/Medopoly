@@ -149,6 +149,16 @@
 }
 
 .team-sidebar h2 { margin: 0; color: #fff1c1; font: 700 1rem/1.2 system-ui, sans-serif; }
+.team-sidebar-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; }
+.turn-number {
+  padding: 3px 8px;
+  border: 1px solid #ffc69083;
+  border-radius: 999px;
+  background: #511d53;
+  color: #ffdfa7;
+  font: 750 .8rem/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
 
 .team-balances {
   display: flex;
@@ -305,6 +315,8 @@
 }
 
 .winner-screen {
+  position: relative;
+  isolation: isolate;
   display: grid;
   min-height: 100svh;
   place-items: center;
@@ -317,10 +329,12 @@
 .winner-card {
   --token-size: clamp(68px, 14vw, 112px);
   display: grid;
+  isolation: isolate;
   width: min(100%, 560px);
   justify-items: center;
   gap: 14px;
   padding: clamp(22px, 6vw, 52px);
+  overflow: hidden;
   border: 1px solid #e477a9;
   border-radius: 24px;
   background: #291221;
@@ -346,6 +360,13 @@
 .winner-score { margin: 0; color: #ffc0dc; }
 .winner-score dd { margin: 0; font-size: clamp(24px, 6vw, 36px); font-weight: 750; font-variant-numeric: tabular-nums; }
 .winner-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 6px; }
+.winner-effects { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.winner-effects .session-button { display: inline-flex; align-items: center; gap: 6px; }
+.winner-effects [aria-pressed='true'] { border-color: #ffce8f; color: #ffe4b2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .winner-effects .winner-confetti-toggle { display: none; }
+}
 
 .turn-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .turn-heading {

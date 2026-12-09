@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react'
 import { auctionStepFor, totalCityPrice } from './economy'
+import { playGameSound } from './game-sound'
+import type { GameSound } from './game-sound'
 import { startBonusFor } from './party-data'
 import type { CardSet, Team } from './party-data'
 import { readGame, saveGame } from './party-state'
 import type { SavedGame } from './party-state'
 import { teamScores } from './scoring'
 import { auctionAction, buyCity, buyOutCity, completeCard, declineBuyout, endTurn, finishCasino, move,
-  newParty, playCasino, startAuction, undoTurn } from './turn'
+  newParty, playCasino, startAuction, switchRewardCard, undoTurn } from './turn'
 import type { DicePair, Party } from './turn'
 import { Board } from './components/Board'
 import { CardSetEditor } from './components/CardSetEditor'
@@ -49,11 +51,28 @@ export function Game() {
     setScreen({ kind: 'play' })
   }
 
-  function updateParty(change: (party: Party) => Party) {
+  function updateParty(change: (party: Party) => Party, sound?: GameSound) {
     if (game.party) {
       const next = change(game.party)
-      if (next !== game.party) updateGame({ ...game, party: next })
+      if (next !== game.party) {
+        if (sound) playGameSound(sound)
+        updateGame({ ...game, party: next })
+      }
     }
+  }
+
+  function animateMove(party: Party, next: Party): boolean {
+    const teamIndex = party.current
+    const from = party.progress[teamIndex].cell
+    const to = next.progress[teamIndex].cell
+    if (from === to) return false
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      playGameSound('landing')
+    } else {
+      playGameSound('jump')
+      setMotion({ teamIndex, from, to })
+    }
+    return true
   }
 
   function moveTeam(dice: DicePair, payForDiet?: boolean) {
@@ -61,13 +80,7 @@ export function Game() {
     if (!party || motion) return
     const next = move(party, dice, payForDiet)
     if (next === party) return
-
-    const teamIndex = party.current
-    const from = party.progress[teamIndex].cell
-    const to = next.progress[teamIndex].cell
-    if (from !== to && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setMotion({ teamIndex, from, to })
-    }
+    if (!animateMove(party, next)) playGameSound('miss')
     updateGame({ ...game, party: next })
   }
 
@@ -97,7 +110,7 @@ export function Game() {
           party={party}
           moving={motion !== null}
           onHome={home}
-          onShowResults={() => updateParty(current => ({ ...current, resultsShown: true }))}
+          onShowResults={() => updateParty(current => ({ ...current, resultsShown: true }), 'victory')}
           onUndo={() => {
             updateParty(undoTurn)
             setTurnRevision(revision => revision + 1)
@@ -111,13 +124,21 @@ export function Game() {
           {warning}
           <TurnPanel key={turnRevision} party={party} moving={motion !== null}
             onMove={moveTeam}
-            onBuy={() => updateParty(buyCity)}
-            onBuyout={() => updateParty(buyOutCity)}
+            onBuy={() => updateParty(buyCity, 'purchase')}
+            onBuyout={() => updateParty(buyOutCity, 'purchase')}
             onDeclineBuyout={() => updateParty(declineBuyout)}
             onDecline={() => updateParty(startAuction)}
-            onBid={bid => updateParty(current => auctionAction(current, bid))}
-            onCompleteCard={outcome => updateParty(current => completeCard(current, outcome))}
-            onCasinoSpin={stake => updateParty(current => playCasino(current, stake))}
+            onBid={bid => updateParty(current => auctionAction(current, bid), bid === null ? undefined : 'purchase')}
+            onSwitchCard={() => updateParty(switchRewardCard, 'dice')}
+            onCompleteCard={outcome => updateParty(current => {
+              const next = completeCard(current, outcome)
+              if (next !== current && !animateMove(current, next)) {
+                const delta = next.progress[current.current].balance - current.progress[current.current].balance
+                playGameSound(delta > 0 ? 'reward' : 'miss')
+              }
+              return next
+            })}
+            onCasinoSpin={stake => updateParty(current => playCasino(current, stake), 'spin')}
             onCasinoFinish={() => updateParty(finishCasino)}
             onEndTurn={() => updateParty(endTurn)} />
         </div>

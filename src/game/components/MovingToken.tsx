@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { playGameSound } from '../game-sound'
 import type { Team } from '../party-data'
 import { ArcadeBurst } from './ArcadeBurst'
 import { TeamToken } from './TeamToken'
@@ -72,6 +73,7 @@ export function MovingToken({ motion, team, onFinish }: {
       impact.current.style.setProperty('--burst-delay', `${arrivalTime}ms`)
     }
     const animation = element.animate(frames, { duration, fill: 'both' })
+    const landingSound = window.setTimeout(() => playGameSound('landing'), arrivalTime)
 
     let frame = 0
     function follow() {
@@ -94,6 +96,7 @@ export function MovingToken({ motion, team, onFinish }: {
       animation.onfinish = null
       animation.cancel()
       cancelAnimationFrame(frame)
+      window.clearTimeout(landingSound)
     }
   }, [motion, onFinish])
 

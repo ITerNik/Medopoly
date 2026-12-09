@@ -32,6 +32,7 @@
 .game-menu button:nth-child(2) svg { color: #87ffde; }
 .game-menu button:nth-child(3) svg { color: #ffabdc; }
 .game-menu button:nth-child(4) svg { color: #bbacff; }
+.menu-sound-state { margin-inline-start: auto; color: #ffe6aa; font-size: .82rem; }
 
 .menu-trigger:focus-visible,
 .game-menu button:focus-visible {

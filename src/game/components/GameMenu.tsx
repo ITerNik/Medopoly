@@ -1,6 +1,8 @@
-import { useRef } from 'react'
-import { House, Menu, RotateCcw, Trophy, Undo2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { BookOpen, House, Menu, RotateCcw, Trophy, Undo2, Volume2, VolumeX } from 'lucide-react'
+import { isSoundEnabled, setSoundEnabled } from '../game-sound'
 import type { Party } from '../turn'
+import { RulesDialog } from './RulesDialog'
 import { ScoreDialog } from './ScoreDialog'
 import '../../styles/menu.css'
 
@@ -17,6 +19,8 @@ export function GameMenu({ party, moving, onUndo, onRestart, onHome, onShowResul
   const menu = useRef<HTMLButtonElement>(null)
   const menuPopover = useRef<HTMLDivElement>(null)
   const scores = useRef<HTMLDialogElement>(null)
+  const rules = useRef<HTMLDialogElement>(null)
+  const [sound, setSound] = useState(isSoundEnabled)
 
   return (
     <header className="game-toolbar">
@@ -37,8 +41,22 @@ export function GameMenu({ party, moving, onUndo, onRestart, onHome, onShowResul
         <button type="button" popoverTarget="game-menu" popoverTargetAction="hide" onClick={onHome}>
           <House aria-hidden="true" />Выйти на главную
         </button>
+        <button type="button" aria-haspopup="dialog" onClick={() => {
+          menuPopover.current?.hidePopover()
+          rules.current?.showModal()
+        }}>
+          <BookOpen aria-hidden="true" />Правила игры
+        </button>
+        <button type="button" aria-pressed={sound} onClick={() => {
+          setSoundEnabled(!sound)
+          setSound(!sound)
+        }}>
+          {sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+          Звук <span className="menu-sound-state" aria-hidden="true">{sound ? 'Вкл.' : 'Выкл.'}</span>
+        </button>
       </div>
       <ScoreDialog party={party} dialogRef={scores} onClose={() => menu.current?.focus()} onShowResults={onShowResults} />
+      <RulesDialog cardSet={party.config.cardSet} dialogRef={rules} onClose={() => menu.current?.focus()} />
     </header>
   )
 }

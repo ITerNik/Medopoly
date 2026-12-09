@@ -1,6 +1,7 @@
 .token-impact,
 .die-burst,
 .winner-burst,
+.winner-firework,
 .casino-burst {
   position: absolute;
   z-index: 2;
@@ -18,6 +19,13 @@
 
 .casino-result,
 .winner-card { position: relative; }
+.casino-result { isolation: isolate; }
+.casino-result .winner-celebration {
+  --ribbon-travel: 380px;
+  inset: -10px -8px;
+  border-radius: 12px;
+}
+.casino-result .winner-firework { --burst-distance: clamp(52px, 16vw, 115px); }
 
 .casino-burst {
   --burst-distance: clamp(100px, 34vw, 162px);
@@ -26,10 +34,20 @@
 
 .winner-burst {
   --burst-distance: clamp(70px, 19vw, 175px);
+  z-index: -1;
   inset-block-start: 23%;
 }
 .winner-burst.left { --burst-delay: 125ms; left: 18%; }
 .winner-burst.right { --burst-delay: 260ms; right: 18%; }
+.winner-celebration {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.winner-firework { --burst-distance: clamp(104px, 19vw, 215px); }
 
 .arcade-burst { display: none; }
 
@@ -47,6 +65,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .winner-celebration { display: block; }
+  .winner-ribbon {
+    position: absolute;
+    top: -24px;
+    width: clamp(5px, 1.1vw, 11px);
+    aspect-ratio: .64;
+    border-radius: 2px;
+    background: var(--ribbon-color);
+    box-shadow: inset 0 2px #fff8, 0 0 7px var(--ribbon-color);
+    animation: winner-ribbon-fall var(--ribbon-duration) linear var(--ribbon-delay) infinite both;
+  }
+  .winner-ribbon:nth-of-type(3n) { aspect-ratio: 1; border-radius: 50%; }
   .arcade-burst {
     display: block;
     --burst-duration-default: 790ms;
@@ -91,6 +121,17 @@
   .arcade-burst i:nth-child(3n) { border-radius: 50%; }
   .arcade-burst i:nth-child(4n) { aspect-ratio: 2.8; }
   .arcade-burst i:nth-child(5n) { clip-path: polygon(50% 0, 62% 34%, 100% 50%, 62% 64%, 50% 100%, 37% 64%, 0 50%, 37% 34%); }
+  :is(.winner-firework, .winner-burst) .arcade-burst i {
+    animation-name: winner-spark;
+    animation-duration: 3.8s;
+    animation-iteration-count: infinite;
+  }
+  :is(.winner-firework, .winner-burst) .arcade-burst::before,
+  :is(.winner-firework, .winner-burst) .arcade-burst::after {
+    animation-name: winner-ring;
+    animation-duration: 3.8s;
+    animation-iteration-count: infinite;
+  }
   .moving-token .team-token {
     filter: drop-shadow(0 0 8px #fff3a7) drop-shadow(0 0 14px #ff49b3) saturate(1.45);
   }
@@ -143,6 +184,32 @@
   0% { opacity: 0; transform: translate(-50%, -50%) scale(.12); }
   20% { opacity: .85; }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+}
+
+@keyframes winner-spark {
+  0% { opacity: 0; transform: rotate(var(--spark-angle)) translateX(0) scale(.3); }
+  4% { opacity: 1; }
+  15% { opacity: 1; }
+  30%, 100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateX(calc(var(--burst-distance) * var(--spark-reach))) rotate(185deg) scale(.28);
+  }
+}
+
+@keyframes winner-ring {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.12); }
+  5% { opacity: .8; }
+  25%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+}
+
+@keyframes winner-ribbon-fall {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  7%, 78% { opacity: .92; }
+  45% { transform: translate(calc(var(--ribbon-sway) * 34px), calc(var(--ribbon-travel, 100svh) * .46)) rotate(230deg); }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--ribbon-sway) * -19px), calc(var(--ribbon-travel, 100svh) + 36px)) rotate(625deg);
+  }
 }
 
 @keyframes arcade-spark {

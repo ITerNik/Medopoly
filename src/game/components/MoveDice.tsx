@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Dice1, Dice2, Dice3, Dice4, Dice5, Dice6 } from 'lucide-react'
+import { playGameSound } from '../game-sound'
 import type { DicePair } from '../turn'
 import { ArcadeBurst } from './ArcadeBurst'
 
@@ -14,6 +15,7 @@ export function MoveDice({ onMove, onPaidMove, submitLabel = 'Передвину
   const [lastRotated, setLastRotated] = useState<number | null>(null)
 
   function rotate(index: number, direction: number) {
+    playGameSound('dice')
     setLastRotated(index)
     setDice(([first, second]) => {
       const current = index === 0 ? first : second

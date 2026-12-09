@@ -102,7 +102,11 @@ function parseLanding(value: unknown, party: Party): Landing | null {
   if (value.kind === 'card' && cell.kind === 'chance') {
     const category = chanceCategories.find(item => item === value.category)
     if (category && isIndex(value.index, deckFor(party.config.cardSet.decks, category).length)) {
-      return { kind: 'card', cell: cell.id, category, index: value.index }
+      const { decks } = party.config.cardSet
+      const other = category === 'tasks' ? 'games' : 'tasks'
+      const alternateIndex = category !== 'pleasures' && isIndex(value.alternateIndex, decks[other].length)
+        ? value.alternateIndex : undefined
+      return { kind: 'card', cell: cell.id, category, index: value.index, alternateIndex }
     }
   }
 
@@ -134,11 +138,24 @@ function parseLanding(value: unknown, party: Party): Landing | null {
   return null
 }
 
-function parseCheckpoint(value: Record<string, unknown>, teamCount: number, scale: number, legacy = false): TurnCheckpoint {
+function playedIndexes(value: unknown, length: number): number[] {
+  if (!Array.isArray(value)) return []
+  const indexes = [...new Set(value.filter((index): index is number => isIndex(index, length)))]
+  return indexes.length < length ? indexes : []
+}
+
+function parseCheckpoint(value: Record<string, unknown>, teamCount: number, decks: Decks, scale: number, legacy = false): TurnCheckpoint {
   const progress = Array.isArray(value.progress) ? value.progress : []
+  const played = isRecord(value.playedCards) ? value.playedCards : {}
   const checkpoint: TurnCheckpoint = {
     current: isIndex(value.current, teamCount) ? value.current : 0,
+    turnNumber: typeof value.turnNumber === 'number' && Number.isSafeInteger(value.turnNumber) && value.turnNumber > 0
+      ? value.turnNumber : 1,
     owners: {},
+    playedCards: {
+      tasks: playedIndexes(played.tasks, decks.tasks.length),
+      games: playedIndexes(played.games, decks.games.length),
+    },
     progress: Array.from({ length: teamCount }, (_, index) => {
       const entry: unknown = progress[index]
       let dietAttempts: number | null = null
@@ -173,15 +190,17 @@ function parseCheckpoint(value: Record<string, unknown>, teamCount: number, scal
 function parseParty(value: unknown, cardSet: CardSet, teams: Team[], legacy = false): Party | null {
   if (!isRecord(value)) return null
   const scale = priceScale(cardSet)
-  const party = { ...newParty({ cardSet, teams }), ...parseCheckpoint(value, teams.length, scale, legacy) }
+  const party = { ...newParty({ cardSet, teams }), ...parseCheckpoint(value, teams.length, cardSet.decks, scale, legacy) }
   party.resultsShown = value.resultsShown === true
   party.landing = parseLanding(value.landing, party)
-  party.extraTurn = party.landing !== null && party.progress[party.current].dietAttempts === null && value.extraTurn === true
   const undo = value.undo
   if (isRecord(undo) && isIndex(undo.current, teams.length) && isRecord(undo.owners)
     && Array.isArray(undo.progress) && undo.progress.length === teams.length) {
-    party.undo = parseCheckpoint(undo, teams.length, scale)
+    party.undo = parseCheckpoint(undo, teams.length, cardSet.decks, scale)
   }
+  const startedOnDiet = (party.undo?.progress[party.current].dietAttempts ?? null) !== null
+  party.extraTurn = value.extraTurn === true && !startedOnDiet
+    && party.landing !== null && party.progress[party.current].dietAttempts === null
   return party
 }
 
