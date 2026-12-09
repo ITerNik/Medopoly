@@ -1,0 +1,25 @@
+@font-face {
+  font-family: GardensC;
+  src: url('../fonts/gardens.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Soyuz;
+  src: url('../fonts/soyuz.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  font-family: GardensC, sans-serif;
+  color: #fff;
+  background: #000;
+  --pink: #e682a5;
+  --toolbar-height: 56px;
+  --board-bottom-gap: max(24px, env(safe-area-inset-bottom));
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }

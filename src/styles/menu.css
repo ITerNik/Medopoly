@@ -1,0 +1,41 @@
+.game-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--toolbar-height);
+  padding-inline: 12px;
+}
+
+.menu-trigger,
+.game-menu button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: #7e1849;
+  font: inherit;
+  cursor: pointer;
+}
+
+.menu-trigger:focus-visible,
+.game-menu button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.game-menu {
+  position: fixed;
+  inset: calc(var(--toolbar-height) - 2px) 12px auto auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  background: #7e1849;
+  box-shadow: 0 4px 16px #4d18554d;
+}
+
+.game-menu button:hover,
+.menu-trigger:hover {
+  background: #64133a;
+}
