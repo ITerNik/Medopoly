@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { movePath } from './board-state'
 import { auctionStepFor, totalCityPrice } from './economy'
 import { startBonusFor } from './party-data'
 import type { CardSet, Team } from './party-data'
@@ -18,6 +17,7 @@ import { TeamSidebar } from './components/TeamSidebar'
 import { TurnPanel } from './components/TurnPanel'
 import { WinnerScreen } from './components/WinnerScreen'
 import '../styles/session.css'
+import '../styles/arcade-motion.css'
 
 type Screen = { kind: 'home' } | { kind: 'edit'; set?: CardSet }
   | { kind: 'setup'; set: CardSet } | { kind: 'play' }
@@ -66,8 +66,7 @@ export function Game() {
     const from = party.progress[teamIndex].cell
     const to = next.progress[teamIndex].cell
     if (from !== to && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const cells = movePath(from, dice[0] + dice[1]).map(cell => cell.id)
-      setMotion({ teamIndex, cells, transferTo: next.landing?.kind === 'diet-arrival' ? to : undefined })
+      setMotion({ teamIndex, from, to })
     }
     updateGame({ ...game, party: next })
   }

@@ -1,18 +1,21 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Team } from '../party-data'
+import { ArcadeBurst } from './ArcadeBurst'
 import { TeamToken } from './TeamToken'
 
 export interface TokenMotion {
   teamIndex: number
-  cells: number[]
-  transferTo?: number
+  from: number
+  to: number
 }
 
-const stepDuration = 110
-const transferDuration = 320
+const arrivalTime = 500
+const impactDuration = 365
 const rest = 'translate(-50%, -50%)'
-const hop = 'translate(-50%, calc(-50% - 7px)) scale(1.08)'
-const vanish = 'translate(-50%, -50%) scale(.55)'
+const squat = 'translate(-50%, -39%) scale(1.26, .68)'
+const takeoff = 'translate(-50%, calc(-50% - 4cqw)) rotate(-19deg) scale(1.12, 1.43)'
+const apex = 'translate(-50%, calc(-50% - 7cqw)) rotate(12deg) scale(1.37)'
+const squash = 'translate(-50%, -42%) rotate(9deg) scale(1.34, .71)'
 
 export function MovingToken({ motion, team, onFinish }: {
   motion: TokenMotion
@@ -20,6 +23,7 @@ export function MovingToken({ motion, team, onFinish }: {
   onFinish: () => void
 }) {
   const token = useRef<HTMLSpanElement>(null)
+  const impact = useRef<HTMLSpanElement>(null)
 
   useLayoutEffect(() => {
     const element = token.current
@@ -38,33 +42,34 @@ export function MovingToken({ motion, team, onFinish }: {
         y: (rect.top + rect.height / 2 - bounds.top) / bounds.height * 100,
       } : null
     }
-    const centers = motion.cells.map(center)
-    if (!centers.every(point => point !== null) || bounds.width === 0 || bounds.height === 0) {
+    const start = center(motion.from)
+    const end = center(motion.to)
+    if (!start || !end || bounds.width === 0 || bounds.height === 0) {
       onFinish()
       return
     }
 
-    const destination = motion.transferTo === undefined ? null : center(motion.transferTo)
-    const walkingTime = (centers.length - 1) * stepDuration
-    const duration = walkingTime + (destination ? transferDuration : 0)
-    const frames: Keyframe[] = []
-    centers.forEach((point, index) => {
-      const next = centers[index + 1]
-      frames.push({ left: `${point.x}%`, top: `${point.y}%`, transform: rest, opacity: 1, offset: index * stepDuration / duration })
-      if (next) {
-        frames.push({
-          left: `${(point.x + next.x) / 2}%`, top: `${(point.y + next.y) / 2}%`,
-          transform: hop, opacity: 1, offset: (index + .5) * stepDuration / duration,
-        })
-      }
+    const duration = arrivalTime + impactDuration
+    const frameAt = (time: number, progress: number, transform: string, easing = 'linear'): Keyframe => ({
+      left: `${start.x + (end.x - start.x) * progress}%`,
+      top: `${start.y + (end.y - start.y) * progress}%`,
+      transform,
+      easing,
+      offset: time / duration,
     })
-    if (destination) {
-      const end = centers[centers.length - 1]
-      frames.push(
-        { left: `${end.x}%`, top: `${end.y}%`, transform: vanish, opacity: 0, offset: (walkingTime + 140) / duration },
-        { left: `${destination.x}%`, top: `${destination.y}%`, transform: vanish, opacity: 0, offset: (walkingTime + 160) / duration },
-        { left: `${destination.x}%`, top: `${destination.y}%`, transform: rest, opacity: 1, offset: 1 },
-      )
+    const frames = [
+      frameAt(0, 0, rest, 'ease-in'),
+      frameAt(65, 0, squat, 'ease-out'),
+      frameAt(165, .22, takeoff),
+      frameAt(280, .56, apex, 'ease-in'),
+      frameAt(arrivalTime, 1, squash, 'ease-out'),
+      frameAt(arrivalTime + 90, 1, 'translate(-50%, -50%) scale(1.16)', 'ease-out'),
+      frameAt(duration, 1, rest),
+    ]
+    if (impact.current) {
+      impact.current.style.left = `${end.x}%`
+      impact.current.style.top = `${end.y}%`
+      impact.current.style.setProperty('--burst-delay', `${arrivalTime}ms`)
     }
     const animation = element.animate(frames, { duration, fill: 'both' })
 
@@ -93,8 +98,11 @@ export function MovingToken({ motion, team, onFinish }: {
   }, [motion, onFinish])
 
   return (
-    <span ref={token} className="moving-token" aria-hidden="true">
-      <TeamToken team={team} index={motion.teamIndex} />
-    </span>
+    <>
+      <span ref={impact} className="token-impact"><ArcadeBurst /></span>
+      <span ref={token} className="moving-token" aria-hidden="true">
+        <TeamToken team={team} index={motion.teamIndex} />
+      </span>
+    </>
   )
 }

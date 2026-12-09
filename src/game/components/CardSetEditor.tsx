@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { chanceLabels } from '../board-data'
-import { emptyDecks, maxReward, maxStartBonus, maxTaskTextLength } from '../party-data'
+import { emptyDecks, maxReward, maxStartBonus, maxTaskTextLength, maxTaskTitleLength } from '../party-data'
 import type { CardSet, RewardCategory } from '../party-data'
 
 const categories: RewardCategory[] = ['tasks', 'games']
-interface Draft { text: string; amount: string }
+interface Draft { title: string; text: string; amount: string }
 
 export function CardSetEditor({ initial, onSave, onBack }: {
   initial?: CardSet
@@ -17,8 +17,8 @@ export function CardSetEditor({ initial, onSave, onBack }: {
   const [startBonus, setStartBonus] = useState(initial?.startBonus?.toString() ?? '')
   const source = initial?.decks ?? emptyDecks
   const [decks, setDecks] = useState<Record<RewardCategory, Draft[]>>(() => ({
-    tasks: source.tasks.map(card => ({ ...card, amount: String(card.amount) })),
-    games: source.games.map(card => ({ ...card, amount: String(card.amount) })),
+    tasks: source.tasks.map(card => ({ ...card, title: card.title ?? '', amount: String(card.amount) })),
+    games: source.games.map(card => ({ ...card, title: card.title ?? '', amount: String(card.amount) })),
   }))
   const [error, setError] = useState('')
 
@@ -34,7 +34,7 @@ export function CardSetEditor({ initial, onSave, onBack }: {
       return
     }
     const cards = (category: RewardCategory) => decks[category].map(card => ({
-      text: card.text.trim(), amount: Number(card.amount),
+      title: card.title.trim() || undefined, text: card.text.trim(), amount: Number(card.amount),
     }))
     onSave({
       id: initial?.id ?? crypto.randomUUID(),
@@ -67,7 +67,13 @@ export function CardSetEditor({ initial, onSave, onBack }: {
               <legend>{chanceLabels[category]}</legend>
               {decks[category].map((card, index) => (
                 <div className="card-field" key={index}>
-                  <label>Карточка {index + 1}
+                  <label>Название карточки {index + 1}
+                    <input value={card.title} placeholder="Необязательно" maxLength={maxTaskTitleLength} onChange={event => {
+                      const title = event.target.value
+                      edit(category, cards => cards.map((item, position) => position === index ? { ...item, title } : item))
+                    }} />
+                  </label>
+                  <label>Текст задания
                     <textarea required value={card.text} rows={2} maxLength={maxTaskTextLength} onChange={event => {
                       const text = event.target.value
                       edit(category, cards => cards.map((item, position) => position === index ? { ...item, text } : item))
@@ -86,7 +92,7 @@ export function CardSetEditor({ initial, onSave, onBack }: {
                 </div>
               ))}
               <button type="button" className="session-button secondary"
-                onClick={() => edit(category, cards => [...cards, { text: '', amount: '100' }])}>Добавить карточку</button>
+                onClick={() => edit(category, cards => [...cards, { title: '', text: '', amount: '100' }])}>Добавить карточку</button>
             </fieldset>
           ))}
         </div>

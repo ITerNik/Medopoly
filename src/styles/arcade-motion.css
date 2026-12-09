@@ -1,0 +1,247 @@
+.token-impact,
+.die-burst,
+.winner-burst,
+.casino-burst {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.token-impact {
+  --burst-duration: 350ms;
+  --burst-distance: clamp(32px, 7.5cqw, 118px);
+}
+
+.die-burst { --burst-distance: clamp(46px, 14vw, 106px); --burst-duration: 490ms; inset: 50% auto auto 50%; }
+
+.casino-result,
+.winner-card { position: relative; }
+
+.casino-burst {
+  --burst-distance: clamp(100px, 34vw, 162px);
+  inset: 64px auto auto 50%;
+}
+
+.winner-burst {
+  --burst-distance: clamp(70px, 19vw, 175px);
+  inset-block-start: 23%;
+}
+.winner-burst.left { --burst-delay: 125ms; left: 18%; }
+.winner-burst.right { --burst-delay: 260ms; right: 18%; }
+
+.arcade-burst { display: none; }
+
+.turn-panel[data-phase='card'] { --arcade-accent: #ffd578; }
+.turn-panel[data-phase='purchase'],
+.turn-panel[data-phase='buyout'],
+.turn-panel[data-phase='auction'] { --arcade-accent: #8dfad1; }
+.turn-panel[data-phase='casino'] { --arcade-accent: #ffb96a; }
+
+.casino-result[data-outcome='win'] .slot-result { color: #ffe189; }
+.casino-result[data-outcome='loss'] .slot-result { color: #ffb3cf; }
+.casino-result[data-outcome='win'] .slot-reel {
+  border-color: #ffcd73;
+  background: radial-gradient(ellipse at top, #ffce6b55, transparent 72%), linear-gradient(160deg, #8b344c, #522259);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-burst {
+    display: block;
+    --burst-duration-default: 790ms;
+    --burst-curve: cubic-bezier(.15, .72, .31, 1);
+  }
+
+  .arcade-burst::before,
+  .arcade-burst::after,
+  .arcade-burst i {
+    position: absolute;
+    inset: 0 auto auto 0;
+    opacity: 0;
+  }
+
+  .arcade-burst::before,
+  .arcade-burst::after {
+    content: '';
+    width: calc(var(--burst-distance) * 1.32);
+    aspect-ratio: 1;
+    border: 3px solid #ffeea4;
+    border-radius: 50%;
+    box-shadow: 0 0 14px #ff5dab, inset 0 0 14px #ff9c4a;
+    animation: arcade-ring var(--burst-duration, var(--burst-duration-default)) var(--burst-curve) var(--burst-delay, 0ms) both;
+  }
+
+  .arcade-burst::after {
+    width: calc(var(--burst-distance) * .94);
+    border: 2px dashed #ff76ce;
+    animation-delay: calc(var(--burst-delay, 0ms) + 46ms);
+  }
+
+  .arcade-burst i {
+    width: clamp(5px, calc(var(--burst-distance) / 10), 12px);
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--spark-color);
+    box-shadow: 0 0 12px var(--spark-color);
+    animation: arcade-spark var(--burst-duration, var(--burst-duration-default)) var(--burst-curve)
+      calc(var(--burst-delay, 0ms) + var(--spark-delay)) both;
+  }
+
+  .arcade-burst i:nth-child(3n) { border-radius: 50%; }
+  .arcade-burst i:nth-child(4n) { aspect-ratio: 2.8; }
+  .arcade-burst i:nth-child(5n) { clip-path: polygon(50% 0, 62% 34%, 100% 50%, 62% 64%, 50% 100%, 37% 64%, 0 50%, 37% 34%); }
+  .moving-token .team-token {
+    filter: drop-shadow(0 0 8px #fff3a7) drop-shadow(0 0 14px #ff49b3) saturate(1.45);
+  }
+
+  .turn-panel[open] {
+    animation: arcade-dialog-in 340ms cubic-bezier(.22, .9, .35, 1) both;
+  }
+  .turn-panel[open]::backdrop { animation: arcade-shade-in 220ms ease-out both; }
+  .turn-panel[data-phase='card'][open] .turn-card { animation: arcade-card-in 420ms ease-out both; }
+  .turn-panel[open] .deal-price { animation: arcade-card-in 420ms ease-out both; }
+  .turn-panel[open] .deal-emblem { animation: arcade-stamp 460ms ease-out 60ms both; }
+  .game-menu:popover-open { animation: arcade-menu-in 240ms ease-out both; }
+
+  .move-die svg { animation: arcade-die-turn 390ms cubic-bezier(.2, .8, .38, 1) both; }
+  .dice-total strong,
+  .dice-total span { animation: arcade-pop 340ms cubic-bezier(.25, .65, .35, 1) both; }
+  .dice-total span { box-shadow: 0 0 15px #ffaf5599, 0 0 25px #fb60ba85; }
+  .dice-total[data-double='true'] strong { filter: drop-shadow(0 0 8px #ff5abc); }
+  .chip-balance { transform-origin: left center; animation: arcade-balance 430ms ease-out; }
+  .team-chip[aria-current='true'] { animation: arcade-active 440ms ease-out; }
+
+  .session-button,
+  .menu-trigger,
+  .move-die { transition: scale 130ms ease-out, filter 130ms ease-out, background-color 130ms ease-out; }
+  .session-button:active:not(:disabled),
+  .menu-trigger:active:not(:disabled),
+  .move-die:active { scale: .93; }
+
+  .chance-card { transition-timing-function: cubic-bezier(.48, -.32, .39, 1.35); }
+  .chance-face:not(.secret).shown svg { animation: arcade-stamp 460ms ease-out 170ms both; }
+  .city.owned .team-mark img { animation: arcade-stamp 460ms ease-out both; }
+  .city-fill,
+  .city-fill::after { transition-timing-function: cubic-bezier(.2, 1.22, .32, 1); }
+
+  .slot-track-spinning { animation: slot-spin var(--reel-time) cubic-bezier(.15, .42, .25, 1) both; }
+  .slot-reel:has(.slot-track-spinning) { animation: arcade-reel-stop 270ms ease-out var(--reel-time); }
+  .casino-result[data-outcome='win'] .slot-reel { animation: arcade-reel-stop 510ms ease-out; }
+  .casino-result[data-outcome='win'] .slot-reel:nth-child(2) { animation-delay: 55ms; }
+  .casino-result[data-outcome='win'] .slot-reel:nth-child(3) { animation-delay: 110ms; }
+  .casino-result[data-outcome='win'] .slot-result { animation: arcade-pop 430ms ease-out; }
+  .casino-result[data-outcome='win'] .slot-reels::before { animation: arcade-marquee 580ms ease-out; }
+  .casino-result[data-outcome='loss'] .slot-reels { animation: arcade-loss 330ms ease-out; }
+
+  .winner-card { animation: arcade-dialog-in 490ms ease-out both; }
+  .winner-trophy { animation: arcade-trophy 600ms ease-out 85ms both; }
+  .winner-score dd { animation: arcade-pop 510ms ease-out 160ms both; }
+}
+
+@keyframes arcade-ring {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.12); }
+  20% { opacity: .85; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+}
+
+@keyframes arcade-spark {
+  0% { opacity: 0; transform: rotate(var(--spark-angle)) translateX(0) scale(.3); }
+  16% { opacity: 1; }
+  58% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateX(calc(var(--burst-distance) * var(--spark-reach))) rotate(105deg) scale(.25);
+  }
+}
+
+@keyframes arcade-dialog-in {
+  0% { opacity: 0; transform: translateY(17px) scale(.86, .8); }
+  48% { opacity: 1; transform: translateY(-4px) scale(1.035, 1.045); box-shadow: 0 0 26px color-mix(in srgb, var(--arcade-accent, #ff73bb) 60%, transparent); }
+  77% { transform: translateY(1px) scale(.99, .985); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes arcade-shade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes arcade-menu-in {
+  0% { opacity: 0; scale: .9; translate: 0 -7px; }
+  56% { opacity: 1; scale: 1.035; }
+  100% { opacity: 1; scale: 1; translate: none; }
+}
+
+@keyframes arcade-card-in {
+  0% { opacity: .25; transform: perspective(660px) rotateX(-25deg) scale(.93) translateY(12px); }
+  55% { opacity: 1; transform: perspective(660px) rotateX(8deg) scale(1.025) translateY(-5px); filter: drop-shadow(0 0 9px #ff5eae95); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes arcade-die-turn {
+  0% { transform: perspective(190px) translateY(9px) rotateY(-133deg) rotateZ(-36deg) scale(.62); }
+  52% { transform: perspective(190px) translateY(-8px) rotateY(25deg) rotateZ(13deg) scale(1.24); filter: drop-shadow(0 0 12px currentColor); }
+  78% { transform: perspective(190px) translateY(3px) rotateY(-9deg) rotateZ(-5deg) scale(.93); }
+  100% { transform: none; }
+}
+
+@keyframes arcade-pop {
+  0% { scale: .72; opacity: .45; }
+  55% { scale: 1.18; opacity: 1; }
+  80% { scale: .98; }
+  100% { scale: 1; opacity: 1; }
+}
+
+@keyframes arcade-stamp {
+  0% { scale: .58; opacity: .45; }
+  46% { scale: 1.28; opacity: 1; filter: drop-shadow(0 0 7px #fff3ac) drop-shadow(0 0 12px #fb52bf); }
+  76% { scale: .95; }
+  100% { scale: 1; opacity: 1; filter: none; }
+}
+
+@keyframes arcade-balance {
+  0% { scale: .91; }
+  42% { scale: 1.2; color: #fff387; text-shadow: 0 0 8px #ffbd52, 0 0 14px #fb52bf; }
+  100% { scale: 1; }
+}
+
+@keyframes arcade-active {
+  0% { box-shadow: inset 0 0 0 #f381b300; }
+  42% { box-shadow: inset 0 0 22px #f381b37d; }
+  100% { box-shadow: inset 0 0 0 #f381b300; }
+}
+
+@keyframes slot-spin {
+  0% { transform: translateY(0); }
+  25% { filter: blur(1.2px); }
+  84% { filter: blur(0); }
+  92% { transform: translateY(calc(-100% + var(--reel-frame) - 3px)); }
+  100% { transform: translateY(calc(-100% + var(--reel-frame))); }
+}
+
+@keyframes arcade-reel-stop {
+  0% { scale: 1; }
+  38% { scale: 1.14 .91; box-shadow: 0 0 17px #ffc261df, 0 0 24px #ff49b98c; }
+  71% { scale: .98 1.06; }
+  100% { scale: 1; }
+}
+
+@keyframes arcade-marquee {
+  0%, 100% { filter: none; }
+  42% { filter: brightness(1.5) drop-shadow(0 0 5px #ffe394); }
+}
+
+@keyframes arcade-loss {
+  0%, 100% { translate: 0; }
+  23% { translate: -5px; }
+  46% { translate: 4px; }
+  68% { translate: -2px; }
+}
+
+@keyframes arcade-trophy {
+  0% { transform: translateY(16px) rotate(-23deg) scale(.45); opacity: 0; }
+  47% { transform: translateY(-8px) rotate(12deg) scale(1.3); opacity: 1; filter: drop-shadow(0 0 14px #ffd26b); }
+  72% { transform: translateY(2px) rotate(-5deg) scale(.99); }
+  100% { transform: none; opacity: 1; }
+}

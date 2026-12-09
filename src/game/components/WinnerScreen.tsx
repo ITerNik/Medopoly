@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Trophy } from 'lucide-react'
 import type { teamScores } from '../scoring'
+import { ArcadeBurst } from './ArcadeBurst'
 import { TeamToken } from './TeamToken'
 
 export function WinnerScreen({ winners, onResume, onHome }: {
@@ -18,6 +19,8 @@ export function WinnerScreen({ winners, onResume, onHome }: {
     <main className="winner-screen" aria-labelledby="winner-title">
       <section className="winner-card">
         <Trophy className="winner-trophy" size={40} aria-hidden="true" />
+        <span className="winner-burst left"><ArcadeBurst /></span>
+        <span className="winner-burst right"><ArcadeBurst /></span>
         <h1 id="winner-title" ref={heading} tabIndex={-1}>{winners.length === 1 ? 'Победитель' : 'Победители'}</h1>
         <ul className="winner-teams">
           {winners.map(({ team, index }) => (

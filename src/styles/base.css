@@ -15,7 +15,6 @@
   font-family: GardensC, sans-serif;
   color: #fff;
   background: #000;
-  --pink: #e682a5;
   --toolbar-height: 56px;
   --board-gap: max(24px, env(safe-area-inset-top), env(safe-area-inset-bottom));
 }

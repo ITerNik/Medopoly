@@ -1,7 +1,7 @@
 import { chanceCategories, tiles } from './board-data'
 import { gameLocation, route } from './board-state'
 import { cityPrice, priceScale } from './economy'
-import { casinoCell, casinoSymbols, deckFor, dietCell, maxDietAttempts, maxTeams, maxReward, maxStartBonus, newTeam, startCell } from './party-data'
+import { casinoCell, casinoSymbols, deckFor, dietCell, isTaskTitle, maxDietAttempts, maxTeams, maxReward, maxStartBonus, newTeam, startCell } from './party-data'
 import type { Card, CardSet, Decks, Team } from './party-data'
 import { auctionMinimum, newParty, startAuction } from './turn'
 import type { CasinoReels, Landing, Party, TurnCheckpoint } from './turn'
@@ -33,6 +33,7 @@ function isTeam(value: unknown): value is Team {
 
 function isCard(value: unknown): value is Card {
   return isRecord(value) && typeof value.text === 'string' && value.text.trim().length > 0
+    && (value.title === undefined || isTaskTitle(value.title))
     && typeof value.amount === 'number' && Number.isInteger(value.amount)
     && value.amount >= 0 && value.amount <= maxReward
 }

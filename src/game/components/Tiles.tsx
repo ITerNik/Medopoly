@@ -28,7 +28,7 @@ export function City({ tile, price, owner, ownerIndex }: CityProps) {
       <span className="city-name">{tile.label}</span>
       <span className="team-mark" aria-hidden="true">
         {owner && ownerIndex !== undefined &&
-          <img src={teamArt(owner, ownerIndex)} alt="" className={owner.image ? 'owner-image' : 'owner-swirl'} />}
+          <img key={ownerIndex} src={teamArt(owner, ownerIndex)} alt="" className={owner.image ? 'owner-image' : 'owner-swirl'} />}
         {ownerIndex !== undefined && <span className="owner-number">{ownerIndex + 1}</span>}
       </span>
       <span className="price">{price ?? '—'}<img src={assets + 'swirl-white.svg'} alt="" /></span>

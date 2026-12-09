@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Candy, Cherry, Gem, Star } from 'lucide-react'
 import { casinoSymbols } from '../party-data'
 import { casinoDelta, casinoStakeLimit, casinoWinChance } from '../turn'
 import type { CasinoReels, CasinoResult } from '../turn'
+import { ArcadeBurst } from './ArcadeBurst'
 
 const icons = { cherry: Cherry, candy: Candy, gem: Gem, star: Star }
 const restingReels: CasinoReels = ['cherry', 'candy', 'gem']
@@ -23,13 +25,15 @@ function SlotReels({ reels, spinning = false, onStopped }: {
           : [symbol]
 
         return (
-          <div className="slot-reel" key={index}>
+          <div className="slot-reel" key={index}
+            style={spinning ? { '--reel-time': `${reelTimings[index]}ms` } as CSSProperties : undefined}>
             <div className={`slot-track${spinning ? ' slot-track-spinning' : ''}`}
-              style={spinning ? { animationDuration: `${reelTimings[index]}ms` } : undefined}
-              onAnimationEnd={spinning && index === reels.length - 1 ? onStopped : undefined}>
+              onAnimationEnd={event => {
+                if (spinning && index === reels.length - 1 && event.animationName === 'slot-spin') onStopped?.()
+              }}>
               {track.map((item, frame) => {
                 const Icon = icons[item]
-                return <span className={`slot-frame slot-${item}`} key={frame}><Icon size={34} /></span>
+                return <span className={`slot-frame slot-${item}`} key={frame}><Icon /></span>
               })}
             </div>
           </div>
@@ -78,11 +82,17 @@ export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoCont
   if (result) {
     const delta = casinoDelta(result)
     return (
-      <div className="casino-result">
+      <div className="casino-stage casino-result" data-outcome={spinning ? 'spinning' : delta > 0 ? 'win' : 'loss'}>
+        {!spinning && delta > 0 && <span className="casino-burst"><ArcadeBurst /></span>}
         <SlotReels reels={result.reels} spinning={spinning} onStopped={() => setSpinning(false)} />
         <p className="slot-result" role="status">
-          {spinning ? 'Крутятся барабаны…'
-            : <strong>{delta > 0 ? 'Выигрыш' : 'Проигрыш'}: {amountFormat.format(delta)} кислинок</strong>}
+          {spinning ? 'Крутятся барабаны…' : (
+            <>
+              <span>{delta > 0 ? 'Выигрыш' : 'Проигрыш'}</span>
+              <strong>{amountFormat.format(delta)}</strong>
+              <span>кислинок</span>
+            </>
+          )}
         </p>
         <button ref={continueButton} data-dialog-focus type="button" className="session-button primary"
           disabled={spinning} onClick={onFinish}>Продолжить</button>
@@ -92,7 +102,7 @@ export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoCont
 
   if (limit === 0) {
     return (
-      <div className="turn-card">
+      <div className="casino-stage">
         <SlotReels reels={restingReels} />
         <p>Недостаточно кислинок для ставки.</p>
         <button data-dialog-focus type="button" className="session-button secondary" onClick={onFinish}>Пропустить</button>
@@ -101,10 +111,10 @@ export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoCont
   }
 
   return (
-    <div className="turn-card">
+    <div className="casino-stage">
       <SlotReels reels={restingReels} />
-      <p>Три одинаковых символа приносят выигрыш. Шанс — {casinoWinChance * 100}%.</p>
-      <form className="turn-controls" onSubmit={event => {
+      <p className="casino-rules">Три одинаковых символа <strong>Шанс {casinoWinChance * 100}%</strong></p>
+      <form className="turn-controls casino-form" onSubmit={event => {
         event.preventDefault()
         const amount = Number(stake)
         if (!Number.isSafeInteger(amount) || amount < 1 || amount > limit) return
@@ -115,8 +125,10 @@ export function CasinoControls({ balance, result, onSpin, onFinish }: CasinoCont
           <input data-dialog-focus type="number" min={1} max={limit} step="1" inputMode="numeric"
             required value={stake} onChange={event => setStake(event.target.value)} />
         </label>
-        <button type="submit" className="session-button primary">Крутить слоты</button>
-        <button type="button" className="session-button secondary" onClick={onFinish}>Пропустить</button>
+        <div className="casino-actions">
+          <button type="submit" className="session-button primary">Крутить слоты</button>
+          <button type="button" className="session-button secondary" onClick={onFinish}>Пропустить</button>
+        </div>
       </form>
     </div>
   )

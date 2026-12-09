@@ -24,7 +24,7 @@ export function TeamSidebar({ party }: { party: Party }) {
               <TeamToken team={team} index={index} />
               <div className="chip-details">
                 <strong className="chip-name">{team.name}</strong>
-                <span className="chip-balance">
+                <span className="chip-balance" key={party.progress[index].balance}>
                   <strong>{balanceFormat.format(party.progress[index].balance)}</strong>
                   <img src={currencyIcon} alt="кислинок" />
                 </span>

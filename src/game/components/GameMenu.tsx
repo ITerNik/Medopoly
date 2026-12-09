@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { House, Menu, RotateCcw, Trophy, Undo2 } from 'lucide-react'
 import type { Party } from '../turn'
 import { ScoreDialog } from './ScoreDialog'
 import '../../styles/menu.css'
@@ -19,17 +20,23 @@ export function GameMenu({ party, moving, onUndo, onRestart, onHome, onShowResul
 
   return (
     <header className="game-toolbar">
-      <button ref={menu} type="button" className="menu-trigger" popoverTarget="game-menu" disabled={moving}>Меню</button>
+      <button ref={menu} type="button" className="menu-trigger" popoverTarget="game-menu" disabled={moving}>
+        <Menu aria-hidden="true" />Меню
+      </button>
       <div ref={menuPopover} id="game-menu" className="game-menu" popover="auto">
         <button type="button" onClick={() => {
           menuPopover.current?.hidePopover()
           menu.current?.focus()
           scores.current?.showModal()
-        }}>Очки команд</button>
+        }}><Trophy aria-hidden="true" />Очки команд</button>
         <button type="button" disabled={!party.undo} popoverTarget="game-menu" popoverTargetAction="hide"
-          onClick={onUndo}>Отменить последний ход</button>
-        <button type="button" popoverTarget="game-menu" popoverTargetAction="hide" onClick={onRestart}>Начать заново</button>
-        <button type="button" popoverTarget="game-menu" popoverTargetAction="hide" onClick={onHome}>Выйти на главную</button>
+          onClick={onUndo}><Undo2 aria-hidden="true" />Отменить последний ход</button>
+        <button type="button" popoverTarget="game-menu" popoverTargetAction="hide" onClick={onRestart}>
+          <RotateCcw aria-hidden="true" />Начать заново
+        </button>
+        <button type="button" popoverTarget="game-menu" popoverTargetAction="hide" onClick={onHome}>
+          <House aria-hidden="true" />Выйти на главную
+        </button>
       </div>
       <ScoreDialog party={party} dialogRef={scores} onClose={() => menu.current?.focus()} onShowResults={onShowResults} />
     </header>

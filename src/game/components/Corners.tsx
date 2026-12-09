@@ -1,9 +1,9 @@
-import { CandyOff, Cherry, CircleArrowRight, Scale } from 'lucide-react'
+import { CandyOff, Cherry, CircleArrowLeft, Scale } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { corners } from '../party-data'
 
 const artwork = [
-  { style: 'go', icon: CircleArrowRight, iconClass: 'go-arrow' },
+  { style: 'go', icon: CircleArrowLeft, iconClass: 'go-arrow' },
   { style: 'diet', icon: Scale, iconClass: 'diet-icon' },
   { style: 'casino', icon: Cherry, iconClass: 'casino-icon' },
   { style: 'workout', icon: CandyOff, iconClass: 'workout-icon' },

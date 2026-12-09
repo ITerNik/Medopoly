@@ -3,7 +3,7 @@ import { Copy, QrCode } from 'lucide-react'
 import { makeTaskLink } from '../task-link'
 import type { SharedTask } from '../task-link'
 
-export function TaskShare({ category, text }: SharedTask) {
+export function TaskShare({ category, title, text }: SharedTask) {
   const [link, setLink] = useState('')
   const [qr, setQr] = useState('')
   const [showQr, setShowQr] = useState(false)
@@ -13,13 +13,13 @@ export function TaskShare({ category, text }: SharedTask) {
 
   useEffect(() => {
     let active = true
-    void makeTaskLink({ category, text }).then(url => {
+    void makeTaskLink({ category, title, text }).then(url => {
       if (active) setLink(url)
     }).catch(() => {
       if (active) setStatus('Не удалось подготовить ссылку на задание.')
     })
     return () => { active = false }
-  }, [category, text])
+  }, [category, title, text])
 
   async function copyLink() {
     try {

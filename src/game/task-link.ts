@@ -1,8 +1,9 @@
-import { maxTaskTextLength } from './party-data'
+import { isTaskTitle, maxTaskTextLength } from './party-data'
 import type { RewardCategory } from './party-data'
 
 export interface SharedTask {
   category: RewardCategory
+  title?: string
   text: string
 }
 
@@ -10,7 +11,8 @@ export const taskHashPrefix = '#task='
 const maxPayloadBytes = 8_000
 
 export async function makeTaskLink(task: SharedTask): Promise<string> {
-  if (!task.text.trim() || task.text.length > maxTaskTextLength) throw new Error('Invalid task')
+  if (!task.text.trim() || task.text.length > maxTaskTextLength
+    || (task.title !== undefined && !isTaskTitle(task.title))) throw new Error('Invalid task')
 
   const json = JSON.stringify(task)
   let bytes = new TextEncoder().encode(json)
@@ -72,5 +74,7 @@ export async function readTaskLink(hash: string): Promise<SharedTask> {
     || typeof task.text !== 'string' || !task.text.trim() || task.text.length > maxTaskTextLength) {
     throw new Error('Invalid task')
   }
-  return { category: task.category, text: task.text }
+  const title = 'title' in task ? task.title : undefined
+  if (title !== undefined && !isTaskTitle(title)) throw new Error('Invalid task title')
+  return { category: task.category, text: task.text, title }
 }

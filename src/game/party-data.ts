@@ -9,6 +9,7 @@ export interface Team {
 }
 
 export interface Card {
+  title?: string
   text: string
   amount: number
 }
@@ -20,6 +21,7 @@ export interface GameConfig { cardSet: CardSet; teams: Team[] }
 export const maxTeams = 32
 export const maxReward = 1_000_000
 export const maxTaskTextLength = 1_200
+export const maxTaskTitleLength = 80
 export const maxStartBonus = maxReward * 2
 export const startCell = 38
 export const dietCell = 86
@@ -55,6 +57,10 @@ export function startBonusFor(set: CardSet): number {
 
 export function dietFeeFor(set: CardSet): number {
   return Math.max(1, Math.round(averageCardReward(set.decks) / 2))
+}
+
+export function isTaskTitle(title: unknown): title is string {
+  return typeof title === 'string' && title.trim().length > 0 && title.length <= maxTaskTitleLength
 }
 
 export function deckFor(decks: Decks, category: CardCategory): readonly Card[] {
